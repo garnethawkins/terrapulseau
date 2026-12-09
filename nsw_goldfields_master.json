@@ -1,0 +1,425 @@
+[
+  {
+    "occurrence_id": "105683",
+    "deposit_name": "Star of The East Mine",
+    "class_name": "orogenic Au",
+    "latitude": -31.132837,
+    "longitude": 145.732019,
+    "commodity": "Au",
+    "summary": "Geological reconnaissance. Quartz vein exposed in small pit: 1340 ppm Pb, 1400 ppm Zn, 4 ppm Ag."
+  },
+  {
+    "occurrence_id": "105685",
+    "deposit_name": "Unnamed",
+    "class_name": "orogenic Au",
+    "latitude": -31.596469,
+    "longitude": 145.930042,
+    "commodity": "Au",
+    "summary": "Central South magnetic anomaly tracking along the contact of Great Cobar Slate and Chesney Formation."
+  },
+  {
+    "occurrence_id": "105690",
+    "deposit_name": "Holzhauser and Stewart Workings",
+    "class_name": "orogenic Au",
+    "latitude": -31.527092,
+    "longitude": 146.327074,
+    "commodity": "Au",
+    "summary": "Anomaly C9 shallow percussion drilling program marginal to an unmapped ultramafic intrusive footprint."
+  },
+  {
+    "occurrence_id": "105692",
+    "deposit_name": "R.S.Hall Workings",
+    "class_name": "orogenic Au",
+    "latitude": -31.665624,
+    "longitude": 146.428398,
+    "commodity": "Au",
+    "summary": "The F-Tree Shaft underground legacy workings tracking structurally controlled low sulphide vein zones."
+  },
+  {
+    "occurrence_id": "105699",
+    "deposit_name": "Black Moriah Mine",
+    "class_name": "orogenic Au",
+    "latitude": -31.884097,
+    "longitude": 146.460887,
+    "commodity": "Au",
+    "summary": "McManus Prospect. Shallow pits sunk at target zones showing strong supergene iron and manganese staining."
+  },
+  {
+    "occurrence_id": "105710",
+    "deposit_name": "Wiles Phosphate Mine",
+    "class_name": "industrial - phosphate",
+    "latitude": -31.597067,
+    "longitude": 145.178247,
+    "commodity": "Phosphate",
+    "summary": "Elsinore House base metal prospect area tracking structural carbonate-chlorite-quartz units."
+  },
+  {
+    "occurrence_id": "105726",
+    "deposit_name": "Devils Creek Gold Mine",
+    "class_name": "orogenic Au",
+    "latitude": -31.812669,
+    "longitude": 146.42538,
+    "commodity": "Au",
+    "summary": "Sarona Prospect footprint. Siliceous ironstone and gossan outcropping over a strike length of 700m."
+  },
+  {
+    "occurrence_id": "105767",
+    "deposit_name": "Concordia Reef",
+    "class_name": "orogenic Au",
+    "latitude": -31.854106,
+    "longitude": 145.778259,
+    "commodity": "Au",
+    "summary": "Osterley Downs regional footprint showing bedded anomaly characteristics from basement trends."
+  },
+  {
+    "occurrence_id": "105769",
+    "deposit_name": "Meads Reef",
+    "class_name": "orogenic Au",
+    "latitude": -31.608062,
+    "longitude": 146.469865,
+    "commodity": "Au",
+    "summary": "Pooraka Prospect defined originally by aeromagnetic readings tracking a 600m anomaly corridor."
+  },
+  {
+    "occurrence_id": "105819",
+    "deposit_name": "Bumbo Gold Mine",
+    "class_name": "orogenic Au",
+    "latitude": -31.742796,
+    "longitude": 146.055255,
+    "commodity": "Au",
+    "summary": "Anomaly C1 Prospect. Traverses highly micro-mineralised sandstone units inside the Chesney Formation."
+  },
+  {
+    "occurrence_id": "105851",
+    "deposit_name": "Williams Reef",
+    "class_name": "orogenic Au",
+    "latitude": -31.475026,
+    "longitude": 145.855846,
+    "commodity": "Au",
+    "summary": "Old Reservoir tracking irregular quartz veins and swellings across localized cleavage planes."
+  },
+  {
+    "occurrence_id": "105858",
+    "deposit_name": "Erenshaw, Whalan, and Party Claim",
+    "class_name": "orogenic Au",
+    "latitude": -31.478578,
+    "longitude": 145.849487,
+    "commodity": "Au",
+    "summary": "Burns Prospect tracking quartz reef systems inside fine weathered slate profiles down to 14m."
+  },
+  {
+    "occurrence_id": "105860",
+    "deposit_name": "Robbins, Cartwright, and Party Claim",
+    "class_name": "orogenic Au",
+    "latitude": -31.483981,
+    "longitude": 145.848368,
+    "commodity": "Au",
+    "summary": "Tharsis Mine field workings locating a planar, north-plunging base metal lens trend."
+  },
+  {
+    "occurrence_id": "105869",
+    "deposit_name": "Diamond Hill Mines",
+    "class_name": "orogenic Au",
+    "latitude": -31.397288,
+    "longitude": 145.889922,
+    "commodity": "Au",
+    "summary": "Gunshot Prospect anomaly tracking isolated ironstones running inside the local Chesney line."
+  },
+  {
+    "occurrence_id": "106526",
+    "deposit_name": "Perserverance Mine",
+    "class_name": "orogenic Au",
+    "latitude": -31.275859,
+    "longitude": 145.880318,
+    "commodity": "Au",
+    "summary": "Woolshed Shaft tracking clean massive vein quartz demarcated cleanly away from country sandstone."
+  },
+  {
+    "occurrence_id": "106528",
+    "deposit_name": "Bishops Claim",
+    "class_name": "orogenic Au",
+    "latitude": -31.474629,
+    "longitude": 145.913746,
+    "commodity": "Au",
+    "summary": "Wild Wave Mine structural workings chasing an elusive deep gold resource corridor."
+  },
+  {
+    "occurrence_id": "106551",
+    "deposit_name": "Bumbo No.2 Mine",
+    "class_name": "orogenic Au",
+    "latitude": -31.466563,
+    "longitude": 145.920155,
+    "commodity": "Au",
+    "summary": "Quartzite Hill tracking enhanced micro-values directly around the Wild Wave granodiorite system."
+  },
+  {
+    "occurrence_id": "106603",
+    "deposit_name": "Kangaroo N Reef",
+    "class_name": "orogenic Au",
+    "latitude": -33.345409,
+    "longitude": 146.213373,
+    "commodity": "Au",
+    "summary": "Ural Mine tracking sheared, displaced low-sulphide quartz-carbonate structures."
+  },
+  {
+    "occurrence_id": "106610",
+    "deposit_name": "Stony Creek Prospect",
+    "class_name": "orogenic Au",
+    "latitude": -33.285513,
+    "longitude": 146.307664,
+    "commodity": "Au",
+    "summary": "Pinpoints narrow quartz-ironstone lines cutting across purple volcaniclastic sandstones."
+  },
+  {
+    "occurrence_id": "106635",
+    "deposit_name": "Dargues SE workings",
+    "class_name": "orogenic Au",
+    "latitude": -33.322557,
+    "longitude": 146.325905,
+    "commodity": "Au",
+    "summary": "Browns Reef stratiform silicified lode corridor tracking anomalous micro-gold and base metals."
+  },
+  {
+    "occurrence_id": "106671",
+    "deposit_name": "Balmain Prospect",
+    "class_name": "orogenic Au",
+    "latitude": -33.258163,
+    "longitude": 146.359584,
+    "commodity": "Au",
+    "summary": "Phillips Mine footprint tracing structural yellow limonite veins inside slate matrices."
+  },
+  {
+    "occurrence_id": "102625",
+    "deposit_name": "Bennetts",
+    "class_name": "orogenic Au",
+    "latitude": -33.298584,
+    "longitude": 146.370717,
+    "commodity": "Au",
+    "summary": "Fosters Reef workings tracking distinct structural wall profiles near ancient river corridors."
+  },
+  {
+    "occurrence_id": "102641",
+    "deposit_name": "Canadian Reef",
+    "class_name": "orogenic Au",
+    "latitude": -32.897559,
+    "longitude": 149.561991,
+    "commodity": "Au",
+    "summary": "Gore and Party legacy quartz vein structures worked historically around 1896."
+  },
+  {
+    "occurrence_id": "102643",
+    "deposit_name": "Tricketts Mine",
+    "class_name": "orogenic Au",
+    "latitude": -32.851264,
+    "longitude": 149.609616,
+    "commodity": "Au",
+    "summary": "Glenella Line of Workings tracking auriferous quartz veins in altered mudstone matrices."
+  },
+  {
+    "occurrence_id": "102648",
+    "deposit_name": "Water Lily",
+    "class_name": "orogenic Au",
+    "latitude": -32.821668,
+    "longitude": 149.601969,
+    "commodity": "Au",
+    "summary": "Nuggetty Gully modern placer workings tracing alluvial wash across creek networks."
+  },
+  {
+    "occurrence_id": "102650",
+    "deposit_name": "Macatanamys Mine",
+    "class_name": "orogenic Au",
+    "latitude": -32.512999,
+    "longitude": 149.605007,
+    "commodity": "Au",
+    "summary": "Log Paddock Lead system chasing a consistent auriferous gravel profile at 22m depth."
+  },
+  {
+    "occurrence_id": "102652",
+    "deposit_name": "Splitters Gully",
+    "class_name": "orogenic Au",
+    "latitude": -32.524637,
+    "longitude": 149.662817,
+    "commodity": "Au",
+    "summary": "Budgee Budgee Tertiary deep lead and associated quartz reef veins in felsic volcanic hosts."
+  },
+  {
+    "occurrence_id": "102657",
+    "deposit_name": "Monks Mine",
+    "class_name": "orogenic Au",
+    "latitude": -32.564253,
+    "longitude": 149.790162,
+    "commodity": "Au",
+    "summary": "Mt Bara Silver Mine footprint tracing structural quartz-carbonate vein lets in pelites."
+  },
+  {
+    "occurrence_id": "102659",
+    "deposit_name": "Hughes Reef",
+    "class_name": "orogenic Au",
+    "latitude": -31.463901,
+    "longitude": 145.925448,
+    "commodity": "Au",
+    "summary": "Cobar Lucknow Mine target corridor originally opened for gold reefing down to 61m."
+  },
+  {
+    "occurrence_id": "102666",
+    "deposit_name": "Great Northern Mine",
+    "class_name": "orogenic Au",
+    "latitude": -31.449494,
+    "longitude": 145.92877,
+    "commodity": "Au",
+    "summary": "Washer Tank Shaft footprint mapping an auriferous quartzite band across a 100m trace."
+  },
+  {
+    "occurrence_id": "102668",
+    "deposit_name": "Elslie",
+    "class_name": "orogenic Au",
+    "latitude": -31.302922,
+    "longitude": 146.200436,
+    "commodity": "Au",
+    "summary": "Big Reef outcropping corridor tracking continuous quartz sheets and stockwork patterns."
+  },
+  {
+    "occurrence_id": "155525",
+    "deposit_name": "Gunners Gully alluvials",
+    "class_name": "placer - Au dominated",
+    "latitude": -31.37609,
+    "longitude": 146.24451,
+    "commodity": "Au",
+    "summary": "Cobra Shaft structures mapping visible gold out of fault line veinlets down to 8m."
+  },
+  {
+    "occurrence_id": "155526",
+    "deposit_name": "McLeods Creek deposit",
+    "class_name": "placer - Au dominated",
+    "latitude": -31.40045,
+    "longitude": 146.308374,
+    "commodity": "Au",
+    "summary": "Calcite Crystal Rise profiles tracking parallel gossanous quartz features in metasediments."
+  },
+  {
+    "occurrence_id": "155539",
+    "deposit_name": "Sunday Creek",
+    "class_name": "placer - Au dominated",
+    "latitude": -31.387964,
+    "longitude": 146.335811,
+    "commodity": "Au",
+    "summary": "North Pole Prospect footprint tracing polymetallic shear veins and manganese oxide traits."
+  },
+  {
+    "occurrence_id": "155541",
+    "deposit_name": "Greens Creek alluvials",
+    "class_name": "placer - Au dominated",
+    "latitude": -31.608062,
+    "longitude": 146.469865,
+    "commodity": "Au",
+    "summary": "Pooraka Anomaly boundary chasing broad low-grade zones of fine pyritic shale mineralisation."
+  },
+  {
+    "occurrence_id": "155542",
+    "deposit_name": "Bulldog Diggings",
+    "class_name": "placer - Au dominated",
+    "latitude": -31.742796,
+    "longitude": 146.055255,
+    "commodity": "Au",
+    "summary": "Anomaly C1 sandstone footprint mapping minor disseminated base metal sulphides."
+  },
+  {
+    "occurrence_id": "155557",
+    "deposit_name": "Donaghy & Skiffinton",
+    "class_name": "placer - Au dominated",
+    "latitude": -31.649973,
+    "longitude": 144.296321,
+    "commodity": "Au",
+    "summary": "Woolakulkra basin footprint tracing localized chemical evaporite gypsum dune sheets."
+  },
+  {
+    "occurrence_id": "155558",
+    "deposit_name": "Poulsons Gully",
+    "class_name": "placer - Au dominated",
+    "latitude": -31.571714,
+    "longitude": 144.672529,
+    "commodity": "Au",
+    "summary": "Bulla Park spatial matrix mapping massive zinc-lead-copper-silver exhalative systems."
+  },
+  {
+    "occurrence_id": "155559",
+    "deposit_name": "Upper McLeans alluvials",
+    "class_name": "placer - Au dominated",
+    "latitude": -31.677408,
+    "longitude": 145.060128,
+    "commodity": "Au",
+    "summary": "Broadmeadows potch opal exploration shafts locating structural chemical precipitates."
+  },
+  {
+    "occurrence_id": "155576",
+    "deposit_name": "Frenchmans Creek",
+    "class_name": "placer - Au dominated",
+    "latitude": -31.597067,
+    "longitude": 145.178247,
+    "commodity": "Au",
+    "summary": "Elsinore House base metal shales tracking localized carbonate and chlorite alterations."
+  },
+  {
+    "occurrence_id": "155589",
+    "deposit_name": "Hortons Creek workings",
+    "class_name": "placer - Au dominated",
+    "latitude": -31.680783,
+    "longitude": 145.296337,
+    "commodity": "Au",
+    "summary": "The Meadows structural block tracking low-sulphide auriferous layers in siltstones."
+  },
+  {
+    "occurrence_id": "155625",
+    "deposit_name": "Malara Scrub",
+    "class_name": "placer - Au dominated",
+    "latitude": -32.541159,
+    "longitude": 149.689364,
+    "commodity": "Au",
+    "summary": "Pipeclay Lead Tertiary gravel channel beds, largely worked out in early historical rushes."
+  },
+  {
+    "occurrence_id": "155692",
+    "deposit_name": "Yates Crossing",
+    "class_name": "placer - Au dominated",
+    "latitude": -32.603934,
+    "longitude": 149.759169,
+    "commodity": "Au",
+    "summary": "Bara Creek stream alluvials combined with narrow lead carbonate quartz vein systems."
+  },
+  {
+    "occurrence_id": "155709",
+    "deposit_name": "Upper Horseshoe Bend",
+    "class_name": "placer - Au dominated",
+    "latitude": -32.511701,
+    "longitude": 149.740331,
+    "commodity": "Au",
+    "summary": "Botobolar stockwork tracking intense pyrophyllite and quartz epithermal alteration halos."
+  },
+  {
+    "occurrence_id": "155709",
+    "deposit_name": "Wards Creek alluvials",
+    "class_name": "placer - Au dominated",
+    "latitude": -32.82331,
+    "longitude": 149.925573,
+    "commodity": "Au",
+    "summary": "Rockwell Mine matrix chasing bladed stibnite and chalcopyrite in shear quartz zones."
+  },
+  {
+    "occurrence_id": "156059",
+    "deposit_name": "Moggs Swamp Creek",
+    "class_name": "placer - Au dominated",
+    "latitude": -32.85423,
+    "longitude": 149.765292,
+    "commodity": "Au",
+    "summary": "The Crown Gold Mine fault trends tracking massive pyritic quartz structures down to 25m."
+  },
+  {
+    "occurrence_id": "156060",
+    "deposit_name": "Young & Murphys claim",
+    "class_name": "placer - Au dominated",
+    "latitude": -33.509609,
+    "longitude": 145.86101,
+    "commodity": "Au, Sn",
+    "summary": "Obscure historical alluvial mining claim chasing ancient creek runoffs outside Ariah Park."
+  }
+]

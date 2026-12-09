@@ -1,0 +1,3784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#14171f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TerraPulse AU">
+  <title>TerraPulse AU — Mobile Field & Prospectivity Engine</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2314171f'/%3E%3Cpath d='M96 42 L114 84 L158 96 L114 108 L96 150 L78 108 L34 96 L78 84 Z' fill='%23f0b429'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+
+  <style>
+    :root {
+      --bg-dark: #0e1015;
+      --panel-bg: #161922;
+      --panel-elevated: #1e222e;
+      --panel-border: #2c3140;
+      --accent-gold: #f0b429;
+      --accent-gold-hover: #d99f1f;
+      --accent-cyan: #38bdf8;
+      --text-main: #f4f5f7;
+      --text-muted: #9aa0b0;
+      --success: #27ab83;
+      --warning: #f0b429;
+      --danger: #e25555;
+      --active-mine: #ff4757;
+      --historic-mine: #eccc68;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --nav-height: 62px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      touch-action: manipulation;
+    }
+
+    /* Full-screen Map Canvas */
+    #map-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #0b0d11;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Floating Top Search & Status Bar */
+    .top-bar {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: 12px;
+      right: 12px;
+      z-index: 1100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .search-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(22, 25, 34, 0.94);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 6px 8px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
+      pointer-events: auto;
+    }
+
+    .brand-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: var(--accent-gold);
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 9px 10px;
+      color: var(--text-main);
+      font-size: 16px; /* Prevents iOS auto-zoom on focus */
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .icon-btn {
+      min-width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-elevated);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0 10px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.gold {
+      background: var(--accent-gold);
+      color: #121216;
+      border-color: var(--accent-gold);
+    }
+
+    .icon-btn.green {
+      background: var(--success);
+      color: #ffffff;
+      border-color: var(--success);
+    }
+
+    /* Horizontal Quick-Jump Chips */
+    .chips-scroller {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+      pointer-events: auto;
+    }
+
+    .chips-scroller::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip-btn {
+      flex: 0 0 auto;
+      background: rgba(22, 25, 34, 0.9);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .chip-btn.highlight {
+      border-color: rgba(240, 180, 41, 0.65);
+      color: var(--accent-gold);
+    }
+
+    /* Floating Map Action FABs (Right side, thumb-reachable) */
+    .map-fabs {
+      position: fixed;
+      right: 12px;
+      bottom: calc(var(--nav-height) + var(--safe-bottom) + 16px);
+      z-index: 1050;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .fab-btn {
+      height: 48px;
+      padding: 0 16px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(22, 25, 34, 0.95);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .fab-btn.primary-pin {
+      background: var(--accent-cyan);
+      color: #09111a;
+      border-color: #7dd3fc;
+    }
+
+    .fab-btn.picking {
+      background: var(--success);
+      color: #ffffff;
+      border-color: #6ee7b7;
+      animation: pulseGlow 1.5s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(39, 171, 131, 0.6); }
+      50% { box-shadow: 0 0 0 10px rgba(39, 171, 131, 0); }
+    }
+
+    /* Live GPS Coordinate Pill (Bottom Left) */
+    .coord-pill {
+      position: fixed;
+      left: 12px;
+      bottom: calc(var(--nav-height) + var(--safe-bottom) + 16px);
+      z-index: 1040;
+      background: rgba(22, 25, 34, 0.88);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-family: monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+
+    .coord-pill strong {
+      color: var(--accent-gold);
+      display: block;
+      font-size: 0.76rem;
+    }
+
+    /* Bottom Sheet Drawer */
+    .bottom-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--nav-height) + var(--safe-bottom));
+      max-height: 68dvh;
+      background: var(--panel-bg);
+      border-top: 1px solid var(--panel-border);
+      border-radius: 20px 20px 0 0;
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.65);
+      transform: translateY(105%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bottom-sheet.open {
+      transform: translateY(0);
+    }
+
+    .sheet-header {
+      padding: 10px 16px 12px;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .sheet-grabber {
+      width: 40px;
+      height: 4px;
+      border-radius: 2px;
+      background: #474e63;
+    }
+
+    .sheet-title-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sheet-title-row h2 {
+      font-size: 0.98rem;
+      color: var(--accent-gold);
+      font-weight: 700;
+    }
+
+    .close-sheet-btn {
+      background: var(--panel-elevated);
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sheet-body {
+      padding: 14px 16px 24px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(var(--nav-height) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: #13161f;
+      border-top: 1px solid var(--panel-border);
+      z-index: 1300;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-item .nav-icon {
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+
+    .nav-item.active {
+      color: var(--accent-gold);
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 6px;
+      right: 22%;
+      background: var(--accent-cyan);
+      color: #09111a;
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 10px;
+    }
+
+    /* Reusable Card & Form Controls inside Sheet */
+    .section-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .option-card {
+      background: var(--panel-elevated);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 12px 10px;
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      min-height: 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .option-card.active {
+      border-color: var(--accent-gold);
+      background: rgba(240, 180, 41, 0.16);
+      color: var(--accent-gold);
+    }
+
+    .option-card .o-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .option-card .o-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .btn-full {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent-gold);
+      color: #121216;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 10px 14px;
+    }
+
+    .btn-full.secondary {
+      background: var(--panel-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+    }
+
+    .btn-full.cyan {
+      background: var(--accent-cyan);
+      color: #09111a;
+    }
+
+    .btn-full.danger {
+      background: rgba(226, 85, 85, 0.15);
+      color: #ff8787;
+      border: 1px solid rgba(226, 85, 85, 0.45);
+    }
+
+    .field-input, .field-select {
+      width: 100%;
+      min-height: 44px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text-main);
+      font-size: 16px;
+      outline: none;
+    }
+
+    .field-input:focus, .field-select:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .slider-block {
+      background: var(--panel-elevated);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-block label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+    }
+
+    .slider-block .val {
+      color: var(--accent-gold);
+      font-family: monospace;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 8px;
+      accent-color: var(--accent-gold);
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .metric-card {
+      background: var(--panel-elevated);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .metric-card .m-num {
+      font-size: 1.15rem;
+      font-weight: 800;
+      font-family: monospace;
+    }
+
+    .metric-card .m-lbl {
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .inspector-box {
+      background: rgba(240, 180, 41, 0.06);
+      border: 1px solid rgba(240, 180, 41, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.82rem;
+    }
+
+    .inspector-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .inspector-row span:first-child {
+      color: var(--text-muted);
+    }
+
+    .inspector-row span:last-child {
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .find-item {
+      background: var(--panel-elevated);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Toast & Loading Pill */
+    .toast-msg {
+      position: fixed;
+      top: calc(118px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      background: rgba(22, 25, 34, 0.96);
+      border: 1px solid var(--accent-gold);
+      color: var(--text-main);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    #loading {
+      position: fixed;
+      top: calc(118px + var(--safe-top));
+      right: 12px;
+      background: rgba(22, 25, 34, 0.94);
+      border: 1px solid var(--panel-border);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      z-index: 1500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .spinner {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--accent-gold);
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .lidar-tile {
+      filter: contrast(165%) brightness(115%);
+      mix-blend-mode: overlay;
+    }
+
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: var(--panel-bg) !important;
+      color: var(--text-main) !important;
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+    }
+
+    /* Desktop / Tablet Landscape Enhancement */
+    @media (min-width: 900px) {
+      .top-bar {
+        left: 16px;
+        right: auto;
+        width: 420px;
+      }
+      .bottom-sheet {
+        left: 16px;
+        right: auto;
+        width: 420px;
+        bottom: calc(var(--nav-height) + 12px);
+        max-height: calc(100dvh - 190px);
+        border-radius: 16px;
+        border: 1px solid var(--panel-border);
+      }
+      .bottom-nav {
+        left: 16px;
+        right: auto;
+        width: 420px;
+        bottom: 12px;
+        border-radius: 16px;
+        border: 1px solid var(--panel-border);
+      }
+      .coord-pill {
+        left: 452px;
+        bottom: 16px;
+      }
+      .map-fabs {
+        bottom: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast-msg">
+    <span id="toastIcon">📍</span>
+    <span id="toastText">Ready</span>
+  </div>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <span id="loadingText">Loading goldfields...</span>
+  </div>
+
+  <!-- Full-Screen Map -->
+  <div id="map-container">
+    <div id="map"></div>
+  </div>
+
+  <!-- Floating Top Search & Quick Jumps -->
+  <div class="top-bar">
+    <div class="search-pill">
+      <div class="brand-badge">⛏️ TerraPulse</div>
+      <input type="text" id="searchQuery" class="search-input" placeholder="Town, creek or mine..." value="Ardlethan, NSW">
+      <button class="icon-btn gold" id="searchBtn" aria-label="Search">Go</button>
+      <button class="icon-btn green" id="gpsBtn" aria-label="GPS Lock">📍</button>
+    </div>
+
+    <div class="chips-scroller">
+      <button class="chip-btn highlight" id="jumpArdlethan">⛏️ Ardlethan</button>
+      <button class="chip-btn highlight" id="jumpBeechworth">🌊 Beechworth</button>
+      <button class="chip-btn highlight" id="jumpAdelong">🎯 Adelong</button>
+      <button class="chip-btn" id="jumpBendigo">Bendigo</button>
+      <button class="chip-btn" id="jumpHillEnd">Hill End</button>
+      <button class="chip-btn" id="jumpKalgoorlie">Kalgoorlie</button>
+      <button class="chip-btn" id="jumpCharters">Charters Towers</button>
+      <button class="chip-btn" id="installPwaBtn" style="display:none; border-color:#38bdf8; color:#38bdf8;">📲 Install App</button>
+    </div>
+  </div>
+
+  <!-- Live Coordinate Readout -->
+  <div class="coord-pill" id="coordPill">
+    <strong id="coordLatLng">-34.3540, 146.9000</strong>
+    <span id="offlineStatus">Online • Ready</span>
+  </div>
+
+  <!-- Thumb-Friendly Map FABs -->
+  <div class="map-fabs">
+    <button class="fab-btn" id="quickWashFab" title="Tap ridge high-point to project alluvial wash">
+      🌊 Ridge Wash
+    </button>
+    <button class="fab-btn primary-pin" id="quickPinFab">
+      📌 Tap Map to Log Find
+    </button>
+  </div>
+
+  <!-- Slide-Up Mobile Drawer -->
+  <div class="bottom-sheet" id="bottomSheet">
+    <div class="sheet-header" id="sheetHeader">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-title-row">
+        <h2 id="sheetTitle">Target & Mine Inspector</h2>
+        <button class="close-sheet-btn" id="closeSheetBtn">Hide Map Panel ✕</button>
+      </div>
+    </div>
+
+    <div class="sheet-body">
+      <!-- TAB 1: INSPECT -->
+      <div class="tab-pane active" id="pane-inspect">
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="m-num" id="statMines" style="color:var(--active-mine);">0</div>
+            <div class="m-lbl">Active Mines</div>
+          </div>
+          <div class="metric-card">
+            <div class="m-num" id="statRuins" style="color:var(--historic-mine);">0</div>
+            <div class="m-lbl">Historic Sites</div>
+          </div>
+          <div class="metric-card">
+            <div class="m-num" id="statTargets" style="color:var(--success);">0</div>
+            <div class="m-lbl">Hot Targets 75%+</div>
+          </div>
+        </div>
+
+        <div class="inspector-box" id="inspectorContent">
+          <div class="inspector-row"><span>Status:</span><span>Tap any mine or target pin on the map</span></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LAYERS & BASEMAPS -->
+      <div class="tab-pane" id="pane-layers">
+        <div class="section-label">
+          <span>Basemap Imagery</span>
+          <span id="activeBasemapLabel" style="color:var(--accent-gold); text-transform:none;">OpenTopo Elevation</span>
+        </div>
+        <div class="grid-2" id="basemapSelector">
+          <button class="option-card" data-basemap="satellite">
+            <span class="o-title">🛰️ Satellite Aerial</span>
+            <span class="o-sub">Esri high-res ground cover</span>
+          </button>
+          <button class="option-card active" data-basemap="topo">
+            <span class="o-title">🏔️ Topo Elevation</span>
+            <span class="o-sub">Contours, creeks & ridges</span>
+          </button>
+          <button class="option-card" data-basemap="osm">
+            <span class="o-title">🗺️ Standard Map</span>
+            <span class="o-sub">Roads, tracks & state forests</span>
+          </button>
+          <button class="option-card" data-basemap="dark">
+            <span class="o-title">🌙 Dark Field</span>
+            <span class="o-sub">Low-glare night mode</span>
+          </button>
+        </div>
+
+        <div class="section-label">Overlay Layers</div>
+        <div class="grid-2" id="layerToggles">
+          <button class="option-card active" data-layer="mines"><span class="o-title">⛏️ Mines & Ruins</span></button>
+          <button class="option-card active" data-layer="heatmap"><span class="o-title">🔥 Gold Heatmap</span></button>
+          <button class="option-card active" data-layer="faults"><span class="o-title">📐 Fault Trends</span></button>
+          <button class="option-card active" data-layer="wash"><span class="o-title">🌊 Alluvial Wash</span></button>
+          <button class="option-card" data-layer="lidar"><span class="o-title">⛰️ LiDAR Hillshade</span></button>
+          <button class="option-card" data-layer="bareGround"><span class="o-title">🛰️ DEA Bare Ground</span></button>
+        </div>
+
+        <div class="slider-block">
+          <label><span>LiDAR Hillshade Opacity</span><span class="val" id="lidarOpacityVal">85%</span></label>
+          <input type="range" id="lidarOpacity" min="20" max="100" value="85">
+        </div>
+      </div>
+
+      <!-- TAB 3: DEPOSIT MODEL & WEIGHTS -->
+      <div class="tab-pane" id="pane-model">
+        <div class="section-label">
+          <span>Deposit System Filter</span>
+          <span id="activeDepositModel" style="color:var(--accent-gold); text-transform:none;">All Systems</span>
+        </div>
+        <div class="grid-2">
+          <button class="option-card active gold-btn" data-goldtype="all">
+            <span class="o-title">🌐 All Deposits</span>
+            <span class="o-sub">Alluvial & hard-rock combined</span>
+          </button>
+          <button class="option-card gold-btn" data-goldtype="alluvial">
+            <span class="o-title">🌊 Alluvial & Leads</span>
+            <span class="o-sub">Stream gravels & deep leads</span>
+          </button>
+          <button class="option-card gold-btn" data-goldtype="orogenic">
+            <span class="o-title">⛏️ Orogenic Reefs</span>
+            <span class="o-sub">Shear quartz veins & shafts</span>
+          </button>
+          <button class="option-card gold-btn" data-goldtype="placer">
+            <span class="o-title">✨ Placer & Wash</span>
+            <span class="o-sub">Surface wash & nuggets</span>
+          </button>
+          <button class="option-card gold-btn" data-goldtype="epithermal">
+            <span class="o-title">💎 Epithermal</span>
+            <span class="o-sub">Shallow silica blows</span>
+          </button>
+          <button class="option-card gold-btn" data-goldtype="irgs">
+            <span class="o-title">🪨 Intrusion (IRGS)</span>
+            <span class="o-sub">Granite contact margins</span>
+          </button>
+        </div>
+
+        <div class="section-label">Spatial Heatmap Weights</div>
+        <div class="slider-block">
+          <label><span id="lblFault">Drainage / Trap Structure</span><span class="val" id="wFaultVal">25%</span></label>
+          <input type="range" id="wFault" min="0" max="100" value="25">
+        </div>
+        <div class="slider-block">
+          <label><span id="lblMineProx">Historic Diggings Proximity</span><span class="val" id="wMineVal">35%</span></label>
+          <input type="range" id="wMine" min="0" max="100" value="35">
+        </div>
+        <div class="slider-block">
+          <label><span id="lblClay">Fe-Clay / Heavy Mineral</span><span class="val" id="wClayVal">20%</span></label>
+          <input type="range" id="wClay" min="0" max="100" value="20">
+        </div>
+        <div class="slider-block">
+          <label><span id="lblGeochem">Stream Pathfinder Halo</span><span class="val" id="wGeochemVal">20%</span></label>
+          <input type="range" id="wGeochem" min="0" max="100" value="20">
+        </div>
+
+        <button class="btn-full" id="recalculateBtn">🔄 Recalculate Heatmap</button>
+      </div>
+
+      <!-- TAB 4: PERSONAL FINDS -->
+      <div class="tab-pane" id="pane-finds">
+        <button class="btn-full cyan" id="pinPersonalFindBtn">📌 Tap Map to Log Find</button>
+
+        <div class="grid-2">
+          <button class="btn-full secondary" id="logAtGpsBtn">🛰️ Log at My GPS</button>
+          <button class="btn-full secondary" id="quickAddFindBtn">➕ Log at Crosshair</button>
+        </div>
+
+        <input type="text" id="findTitleInput" class="field-input" placeholder="Find title (e.g. 0.4g sub-gravel / quartz float)">
+
+        <div class="grid-2">
+          <select id="findTypeSelect" class="field-select">
+            <option value="placer">🌊 Alluvial / Wash</option>
+            <option value="orogenic">⛏️ Reef / Quartz</option>
+            <option value="occurrence">📍 Occurrence / Float</option>
+          </select>
+          <input type="text" id="findNotesInput" class="field-input" placeholder="Depth, detector/pan notes...">
+        </div>
+
+        <div class="grid-2">
+          <button class="btn-full secondary" id="exportFindsBtn">💾 Export JSON</button>
+          <button class="btn-full danger" id="clearFindsBtn">🗑️ Clear All</button>
+        </div>
+
+        <div class="section-label">
+          <span>Saved Field Logs</span>
+          <span id="personalFindCount" style="color:var(--accent-cyan);">0</span>
+        </div>
+        <div id="personalFindsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav" aria-label="Main Navigation">
+    <button class="nav-item active" data-tab="map" id="navMapBtn">
+      <span class="nav-icon">🗺️</span>
+      <span>Map</span>
+    </button>
+    <button class="nav-item" data-tab="inspect">
+      <span class="nav-icon">🎯</span>
+      <span>Inspect</span>
+    </button>
+    <button class="nav-item" data-tab="layers">
+      <span class="nav-icon">🛰️</span>
+      <span>Layers</span>
+    </button>
+    <button class="nav-item" data-tab="model">
+      <span class="nav-icon">🧠</span>
+      <span>Model</span>
+    </button>
+    <button class="nav-item" data-tab="finds">
+      <span class="nav-icon">⭐</span>
+      <span>My Finds</span>
+      <span class="nav-badge" id="navFindBadge">0</span>
+    </button>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+  <script>
+    // Register PWA Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.log('SW registration skipped:', err);
+        });
+      });
+    }
+
+    // Capture Android/Chrome PWA Install Prompt
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const installBtn = document.getElementById('installPwaBtn');
+      if (installBtn) installBtn.style.display = 'inline-block';
+    });
+
+    document.getElementById('installPwaBtn').addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('installPwaBtn').style.display = 'none';
+    });
+
+    window.addEventListener('load', () => {
+      initPlatform();
+    });
+
+    function initPlatform() {
+      const loadingEl = document.getElementById('loading');
+      const loadingText = document.getElementById('loadingText');
+
+      function showLoading(msg) {
+        loadingText.innerText = msg;
+        loadingEl.style.opacity = '1';
+        loadingEl.style.display = 'flex';
+      }
+
+      function hideLoading() {
+        loadingEl.style.opacity = '0';
+        setTimeout(() => { loadingEl.style.display = 'none'; }, 250);
+      }
+
+      function showToast(message, type = 'info') {
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toastText');
+        const toastIcon = document.getElementById('toastIcon');
+        if (!toast || !toastText) return;
+
+        toastText.innerText = message;
+        if (type === 'error') {
+          toastIcon.innerText = '⚠️';
+          toast.style.borderColor = '#e25555';
+        } else if (type === 'success') {
+          toastIcon.innerText = '✅';
+          toast.style.borderColor = '#27ab83';
+        } else {
+          toastIcon.innerText = '📍';
+          toast.style.borderColor = '#f0b429';
+        }
+
+        toast.style.display = 'flex';
+        toast.style.opacity = '1';
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => { toast.style.display = 'none'; }, 250);
+        }, 3500);
+      }
+
+      // Online / Offline indicator for bush use
+      function updateNetworkBadge() {
+        const el = document.getElementById('offlineStatus');
+        if (!el) return;
+        if (navigator.onLine) {
+          el.innerText = 'Online • Caching Tiles';
+          el.style.color = '#9aa0b0';
+        } else {
+          el.innerText = 'Offline Bush Mode';
+          el.style.color = '#38bdf8';
+        }
+      }
+      window.addEventListener('online', updateNetworkBadge);
+      window.addEventListener('offline', updateNetworkBadge);
+      updateNetworkBadge();
+
+      // Bottom Sheet & Navigation Controller
+      const bottomSheet = document.getElementById('bottomSheet');
+      const sheetTitle = document.getElementById('sheetTitle');
+      const navItems = document.querySelectorAll('.nav-item');
+      const tabPanes = document.querySelectorAll('.tab-pane');
+
+      const tabTitles = {
+        inspect: '🎯 Target & Mine Inspector',
+        layers: '🛰️ Basemaps & Field Layers',
+        model: '🧠 Prospectivity Model',
+        finds: '⭐ Personal Field Finds'
+      };
+
+      function openSheetTab(tabKey) {
+        navItems.forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey);
+        });
+
+        if (tabKey === 'map') {
+          bottomSheet.classList.remove('open');
+          return;
+        }
+
+        tabPanes.forEach((pane) => {
+          pane.classList.toggle('active', pane.id === 'pane-' + tabKey);
+        });
+        sheetTitle.innerText = tabTitles[tabKey] || 'Field Controls';
+        bottomSheet.classList.add('open');
+      }
+
+      navItems.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-tab');
+          if (tab !== 'map' && bottomSheet.classList.contains('open') && btn.classList.contains('active')) {
+            openSheetTab('map');
+          } else {
+            openSheetTab(tab);
+          }
+        });
+      });
+
+      document.getElementById('closeSheetBtn').addEventListener('click', () => {
+        openSheetTab('map');
+      });
+
+      // Swipe down to dismiss bottom sheet
+      let touchStartY = 0;
+      const sheetHeader = document.getElementById('sheetHeader');
+      sheetHeader.addEventListener('touchstart', (e) => {
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+      sheetHeader.addEventListener('touchend', (e) => {
+        const deltaY = e.changedTouches[0].clientY - touchStartY;
+        if (deltaY > 45) openSheetTab('map');
+      }, { passive: true });
+
+      // State tracker for CSV mines
+      let allStateMines = [];
+      let goldOccurrenceIds = new Set();
+
+      function loadMasterMiningCSVs() {
+        Papa.parse('MI_MINERAL.csv', {
+          download: true,
+          header: true,
+          skipEmptyLines: true,
+          complete: function(minResult) {
+            minResult.data.forEach(row => {
+              const mineralName = row.MINERAL ? row.MINERAL.toLowerCase() : '';
+              if (mineralName.includes('gold') || mineralName.includes('au')) {
+                goldOccurrenceIds.add(parseInt(row.OCCURRENCE_ID));
+              }
+            });
+
+            Papa.parse('MI_OCCURRENCE.csv', {
+              download: true,
+              header: true,
+              skipEmptyLines: true,
+              complete: function(results) {
+                allStateMines = results.data.filter(mine => goldOccurrenceIds.has(parseInt(mine.OCCURRENCE_ID)));
+                renderMinesToMap(allStateMines);
+                runProspectivityModel();
+                showToast(`Mapped ${allStateMines.length} official gold workings`, 'success');
+              }
+            });
+          },
+          error: function() {
+            console.log('Optional state CSV files not found locally; using built-in registry.');
+          }
+        });
+      }
+
+      const KNOWN_GOLD_MINES = [
+        //additional mines from nsw_goldfields_master.json and other sources
+   {
+    id: 'ardlethan_bald_hill_kennys',
+    name: "Kenny's Reef (Bald Hill Group)",
+    lat: -34.4630,
+    lng: 146.8520,
+    type: 'historic',
+    status: '🏛️ Historic Quartz Working',
+    district: 'Ardlethan Mineral Field, NSW',
+    description: 'Part of the Bald Hill group of mines in the Ardlethan mineral field, targeting localized auriferous quartz stringers.',
+    depthCategory: '0m - 50m',
+    prospectingMethod: 'Metal Detector & Trenching',
+    pathfinders: ['Auriferous Quartz', 'Ironstone']
+  },
+  {
+    id: '105683',
+    name: 'Star of The East Mine',
+    status: 'orogenic Au',
+    lat: -31.132837,
+    lng: 145.732019,
+    commodity: 'Au',
+    description: 'Geological reconnaissance. Quartz vein exposed in small pit: 1340 ppm Pb, 1400 ppm Zn, 4 ppm Ag.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105685',
+    name: 'Unnamed',
+    status: 'orogenic Au',
+    lat: -31.596469,
+    lng: 145.930042,
+    commodity: 'Au',
+    description: 'Central South magnetic anomaly tracking along the contact of Great Cobar Slate and Chesney Formation.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105690',
+    name: 'Holzhauser and Stewart Workings',
+    status: 'orogenic Au',
+    lat: -31.527092,
+    lng: 146.327074,
+    commodity: 'Au',
+    description: 'Anomaly C9 shallow percussion drilling program marginal to an unmapped ultramafic intrusive footprint.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105692',
+    name: 'R.S.Hall Workings',
+    status: 'orogenic Au',
+    lat: -31.665624,
+    lng: 146.428398,
+    commodity: 'Au',
+    description: 'The F-Tree Shaft underground legacy workings tracking structurally controlled low sulphide vein zones.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105699',
+    name: 'Black Moriah Mine',
+    status: 'orogenic Au',
+    lat: -31.884097,
+    lng: 146.460887,
+    commodity: 'Au',
+    description: 'McManus Prospect. Shallow pits sunk at target zones showing strong supergene iron and manganese staining.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105726',
+    name: 'Devils Creek Gold Mine',
+    status: 'orogenic Au',
+    lat: -31.812669,
+    lng: 146.42538,
+    commodity: 'Au',
+    description: 'Sarona Prospect footprint. Siliceous ironstone and gossan outcropping over a strike length of 700m.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105767',
+    name: 'Concordia Reef',
+    status: 'orogenic Au',
+    lat: -31.854106,
+    lng: 145.778259,
+    commodity: 'Au',
+    description: 'Osterley Downs regional footprint showing bedded anomaly characteristics from basement trends.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105769',
+    name: 'Meads Reef',
+    status: 'orogenic Au',
+    lat: -31.608062,
+    lng: 146.469865,
+    commodity: 'Au',
+    description: 'Pooraka Prospect defined originally by aeromagnetic readings tracking a 600m anomaly corridor.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105819',
+    name: 'Bumbo Gold Mine',
+    status: 'orogenic Au',
+    lat: -31.742796,
+    lng: 146.055255,
+    commodity: 'Au',
+    description: 'Anomaly C1 Prospect. Traverses highly micro-mineralised sandstone units inside the Chesney Formation.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105851',
+    name: 'Williams Reef',
+    status: 'orogenic Au',
+    lat: -31.475026,
+    lng: 145.855846,
+    commodity: 'Au',
+    description: 'Old Reservoir tracking irregular quartz veins and swellings across localized cleavage planes.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105858',
+    name: 'Erenshaw, Whalan, and Party Claim',
+    status: 'orogenic Au',
+    lat: -31.478578,
+    lng: 145.849487,
+    commodity: 'Au',
+    description: 'Burns Prospect tracking quartz reef systems inside fine weathered slate profiles down to 14m.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105860',
+    name: 'Robbins, Cartwright, and Party Claim',
+    status: 'orogenic Au',
+    lat: -31.483981,
+    lng: 145.848368,
+    commodity: 'Au',
+    description: 'Tharsis Mine field workings locating a planar, north-plunging base metal lens trend.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '105869',
+    name: 'Diamond Hill Mines',
+    status: 'orogenic Au',
+    lat: -31.397288,
+    lng: 145.889922,
+    commodity: 'Au',
+    description: 'Gunshot Prospect anomaly tracking isolated ironstones running inside the local Chesney line.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '106526',
+    name: 'Perserverance Mine',
+    status: 'orogenic Au',
+    lat: -31.275859,
+    lng: 145.880318,
+    commodity: 'Au',
+    description: 'Woolshed Shaft tracking clean massive vein quartz demarcated cleanly away from country sandstone.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '106528',
+    name: 'Bishops Claim',
+    status: 'orogenic Au',
+    lat: -31.474629,
+    lng: 145.913746,
+    commodity: 'Au',
+    description: 'Wild Wave Mine structural workings chasing an elusive deep gold resource corridor.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '106551',
+    name: 'Bumbo No.2 Mine',
+    status: 'orogenic Au',
+    lat: -31.466563,
+    lng: 145.920155,
+    commodity: 'Au',
+    description: 'Quartzite Hill tracking enhanced micro-values directly around the Wild Wave granodiorite system.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '106603',
+    name: 'Kangaroo N Reef',
+    status: 'orogenic Au',
+    lat: -33.345409,
+    lng: 146.213373,
+    commodity: 'Au',
+    description: 'Ural Mine tracking sheared, displaced low-sulphide quartz-carbonate structures.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '106610',
+    name: 'Stony Creek Prospect',
+    status: 'orogenic Au',
+    lat: -33.285513,
+    lng: 146.307664,
+    commodity: 'Au',
+    description: 'Pinpoints narrow quartz-ironstone lines cutting across purple volcaniclastic sandstones.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '106635',
+    name: 'Dargues SE workings',
+    status: 'orogenic Au',
+    lat: -33.322557,
+    lng: 146.325905,
+    commodity: 'Au',
+    description: 'Browns Reef stratiform silicified lode corridor tracking anomalous micro-gold and base metals.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '106671',
+    name: 'Balmain Prospect',
+    status: 'orogenic Au',
+    lat: -33.258163,
+    lng: 146.359584,
+    commodity: 'Au',
+    description: 'Phillips Mine footprint tracing structural yellow limonite veins inside slate matrices.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '102625',
+    name: 'Bennetts',
+    status: 'orogenic Au',
+    lat: -33.298584,
+    lng: 146.370717,
+    commodity: 'Au',
+    description: 'Fosters Reef workings tracking distinct structural wall profiles near ancient river corridors.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '102641',
+    name: 'Canadian Reef',
+    status: 'orogenic Au',
+    lat: -32.897559,
+    lng: 149.561991,
+    commodity: 'Au',
+    description: 'Gore and Party legacy quartz vein structures worked historically around 1896.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '102643',
+    name: 'Tricketts Mine',
+    status: 'orogenic Au',
+    lat: -32.851264,
+    lng: 149.609616,
+    commodity: 'Au',
+    description: 'Glenella Line of Workings tracking auriferous quartz veins in altered mudstone matrices.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '102648',
+    name: 'Water Lily',
+    status: 'orogenic Au',
+    lat: -32.821668,
+    lng: 149.601969,
+    commodity: 'Au',
+    description: 'Nuggetty Gully modern placer workings tracing alluvial wash across creek networks.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '102650',
+    name: 'Macatanamys Mine',
+    status: 'orogenic Au',
+    lat: -32.512999,
+    lng: 149.605007,
+    commodity: 'Au',
+    description: 'Log Paddock Lead system chasing a consistent auriferous gravel profile at 22m depth.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '102652',
+    name: 'Splitters Gully',
+    status: 'orogenic Au',
+    lat: -32.524637,
+    lng: 149.662817,
+    commodity: 'Au',
+    description: 'Budgee Budgee Tertiary deep lead and associated quartz reef veins in felsic volcanic hosts.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '102657',
+    name: 'Monks Mine',
+    status: 'orogenic Au',
+    lat: -32.564253,
+    lng: 149.790162,
+    commodity: 'Au',
+    description: 'Mt Bara Silver Mine footprint tracing structural quartz-carbonate vein lets in pelites.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '102659',
+    name: 'Hughes Reef',
+    status: 'orogenic Au',
+    lat: -31.463901,
+    lng: 145.925448,
+    commodity: 'Au',
+    description: 'Cobar Lucknow Mine target corridor originally opened for gold reefing down to 61m.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '102666',
+    name: 'Great Northern Mine',
+    status: 'orogenic Au',
+    lat: -31.449494,
+    lng: 145.92877,
+    commodity: 'Au',
+    description: 'Washer Tank Shaft footprint mapping an auriferous quartzite band across a 100m trace.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '102668',
+    name: 'Elslie',
+    status: 'orogenic Au',
+    lat: -31.302922,
+    lng: 146.200436,
+    commodity: 'Au',
+    description: 'Big Reef outcropping corridor tracking continuous quartz sheets and stockwork patterns.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155525',
+    name: 'Gunners Gully alluvials',
+    status: 'placer - Au dominated',
+    lat: -31.37609,
+    lng: 146.24451,
+    commodity: 'Au',
+    description: 'Cobra Shaft structures mapping visible gold out of fault line veinlets down to 8m.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155526',
+    name: 'McLeods Creek deposit',
+    status: 'placer - Au dominated',
+    lat: -31.40045,
+    lng: 146.308374,
+    commodity: 'Au',
+    description: 'Calcite Crystal Rise profiles tracking parallel gossanous quartz features in metasediments.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155539',
+    name: 'Sunday Creek',
+    status: 'placer - Au dominated',
+    lat: -31.387964,
+    lng: 146.335811,
+    commodity: 'Au',
+    description: 'North Pole Prospect footprint tracing polymetallic shear veins and manganese oxide traits.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155541',
+    name: 'Greens Creek alluvials',
+    status: 'placer - Au dominated',
+    lat: -31.608062,
+    lng: 146.469865,
+    commodity: 'Au',
+    description: 'Pooraka Anomaly boundary chasing broad low-grade zones of fine pyritic shale mineralisation.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155542',
+    name: 'Bulldog Diggings',
+    status: 'placer - Au dominated',
+    lat: -31.742796,
+    lng: 146.055255,
+    commodity: 'Au',
+    description: 'Anomaly C1 sandstone footprint mapping minor disseminated base metal sulphides.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155557',
+    name: 'Donaghy & Skiffinton',
+    status: 'placer - Au dominated',
+    lat: -31.649973,
+    lng: 144.296321,
+    commodity: 'Au',
+    description: 'Woolakulkra basin footprint tracing localized chemical evaporite gypsum dune sheets.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155558',
+    name: 'Poulsons Gully',
+    status: 'placer - Au dominated',
+    lat: -31.571714,
+    lng: 144.672529,
+    commodity: 'Au',
+    description: 'Bulla Park spatial matrix mapping massive zinc-lead-copper-silver exhalative systems.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155559',
+    name: 'Upper McLeans alluvials',
+    status: 'placer - Au dominated',
+    lat: -31.677408,
+    lng: 145.060128,
+    commodity: 'Au',
+    description: 'Broadmeadows potch opal exploration shafts locating structural chemical precipitates.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155576',
+    name: 'Frenchmans Creek',
+    status: 'placer - Au dominated',
+    lat: -31.597067,
+    lng: 145.178247,
+    commodity: 'Au',
+    description: 'Elsinore House base metal shales tracking localized carbonate and chlorite alterations.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155589',
+    name: 'Hortons Creek workings',
+    status: 'placer - Au dominated',
+    lat: -31.680783,
+    lng: 145.296337,
+    commodity: 'Au',
+    description: 'The Meadows structural block tracking low-sulphide auriferous layers in siltstones.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155625',
+    name: 'Malara Scrub',
+    status: 'placer - Au dominated',
+    lat: -32.541159,
+    lng: 149.689364,
+    commodity: 'Au',
+    description: 'Pipeclay Lead Tertiary gravel channel beds, largely worked out in early historical rushes.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155692',
+    name: 'Yates Crossing',
+    status: 'placer - Au dominated',
+    lat: -32.603934,
+    lng: 149.759169,
+    commodity: 'Au',
+    description: 'Bara Creek stream alluvials combined with narrow lead carbonate quartz vein systems.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155709',
+    name: 'Upper Horseshoe Bend',
+    status: 'placer - Au dominated',
+    lat: -32.511701,
+    lng: 149.740331,
+    commodity: 'Au',
+    description: 'Botobolar stockwork tracking intense pyrophyllite and quartz epithermal alteration halos.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '155709',
+    name: 'Wards Creek alluvials',
+    status: 'placer - Au dominated',
+    lat: -32.82331,
+    lng: 149.925573,
+    commodity: 'Au',
+    description: 'Rockwell Mine matrix chasing bladed stibnite and chalcopyrite in shear quartz zones.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '156059',
+    name: 'Moggs Swamp Creek',
+    status: 'placer - Au dominated',
+    lat: -32.85423,
+    lng: 149.765292,
+    commodity: 'Au',
+    description: 'The Crown Gold Mine fault trends tracking massive pyritic quartz structures down to 25m.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+  {
+    id: '156060',
+    name: 'Young & Murphys claim',
+    status: 'placer - Au dominated',
+    lat: -33.509609,
+    lng: 145.86101,
+    commodity: 'Au, Sn',
+    description: 'Obscure historical alluvial mining claim chasing ancient creek runoffs outside Ariah Park.',
+    needsOffset: true // <-- Applies the hotfix exclusively to these records
+  },
+        // Beechworth, VIC (Famous Alluvial & Granite Contact Goldfield)
+        {
+          id: 'beechworth_woolshed',
+          name: 'Woolshed Valley Alluvial & Deep Lead Diggings',
+          lat: -36.3508,
+          lng: 146.6785,
+          type: 'historic',
+          status: '🏛️ Historic World-Class Alluvial Gravels & Nugget Ground',
+          district: 'Beechworth Goldfield, VIC',
+          description: 'Famous historic creek gravels & deep leads along Reedy Creek and Woolshed Valley. Produced over 4 million ounces of gold, rich in coarse nuggets, gemstones, smoky quartz, and cassiterite (tin).',
+          depthCategory: '0 to 12m Stream Gravels & Paleochannels',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Coarse Nugget Gold', 'Heavy Black Sand (Magnetite)', 'Tin/Cassiterite', 'Smoky Quartz']
+        },
+        {
+          id: 'beechworth_reedy_junction',
+          name: 'Reedy Creek Alluvial Junction & Sluicing Flat',
+          lat: -36.3585,
+          lng: 146.6550,
+          type: 'historic',
+          status: '🏛️ Historic Sluicing & Crevicing Alluvial Site',
+          district: 'Beechworth Goldfield, VIC',
+          description: 'Rich confluence of Reedy Creek and Hodgson Creek drainages. Heavy nugget concentration on granite bedrock bars.',
+          depthCategory: '0 to 5m Stream Bed & Bedrock Crevices',
+          prospectingMethod: 'Metal Detector, Sluice & Bedrock Crevicing',
+          pathfinders: ['Coarse Gold', 'Magnetite', 'Granite Bedrock Bars']
+        },
+        {
+          id: 'beechworth_spring_creek',
+          name: 'Spring Creek Gorge & Gorge Quartz Veins',
+          lat: -36.3610,
+          lng: 146.6840,
+          type: 'historic',
+          status: '🏛️ Historic Alluvial Sluicing Cliffs & Quartz Reefs',
+          district: 'Beechworth Town / Newtown, VIC',
+          description: 'Site of the initial 1851 Beechworth gold discovery. Massive hydraulic sluicing scarps in granite contact regolith exposing rich quartz stringers.',
+          depthCategory: '0 to 20m Surface & Sluice Cutters',
+          prospectingMethod: 'Detector Coil Sweep, Crevicing & Panning',
+          pathfinders: ['Quartz Float', 'Coarse Gold', 'Tourmaline', 'Granite Contact Shears']
+        },
+        {
+          id: 'beechworth_pennyweight',
+          name: 'Pennyweight Flat Historic Alluvial Diggings',
+          lat: -36.3680,
+          lng: 146.6990,
+          type: 'historic',
+          status: '🏛️ Historic Shallow Alluvial & Chinese Diggings',
+          district: 'Beechworth East, VIC',
+          description: 'Extensive shallow alluvial surfacing along Pennyweight Flat and Spring Creek tributaries.',
+          depthCategory: '0 to 3m Surface Wash',
+          prospectingMethod: 'Metal Detector Sweep & Pan Loaming',
+          pathfinders: ['Fine to Coarse Gold', 'Quartz Wash']
+        },
+
+        // Adelong Goldfield, NSW
+        {
+          id: 'adelong_falls_ruins',
+          name: 'Adelong Falls Gold Mill Ruins & Historic Reefs',
+          lat: -35.2895,
+          lng: 148.0620,
+          type: 'historic',
+          status: '🏛️ Historical Gold Heritage Site & Alluvial Working',
+          district: 'Adelong Goldfield, NSW',
+          description: 'Historical high-grade quartz reef crushing mill and alluvial gravel workings on Adelong Creek (Currajong, Victoria & Old Reef lines). Produced over 400,000 oz of gold.',
+          depthCategory: '0 to 15m (Historic Diggings & Tailings)',
+          prospectingMethod: 'Metal Detector, Loaming & Pan Sampling',
+          pathfinders: ['Quartz Veinlets', 'Pyrite', 'Arsenopyrite', 'Free Gold Grains']
+        },
+        {
+          id: 'challenger_gold_mine',
+          name: 'Challenger Gold Mine (Adelong Reefs)',
+          lat: -35.3020,
+          lng: 148.0680,
+          type: 'active',
+          status: '⚡ Active / Mining Tenure (Hard-Rock Quartz Reef)',
+          district: 'Adelong Goldfield (Hill Above Adelong Creek), NSW',
+          description: 'High-grade primary quartz reef underground/open pit gold mine sitting directly on the hill above Adelong Creek. Hosted in fractured Adelong Granodiorite.',
+          depthCategory: '10 to 180m (Underground & Pit Target)',
+          prospectingMethod: 'Diamond Drilling & Underground Reef Shafts',
+          pathfinders: ['Gold (Au)', 'Arsenic (As)', 'Antimony (Sb)', 'Pyrite-Quartz Reef']
+        },
+        {
+          id: 'gibraltar_mine_adelong',
+          name: 'Gibraltar Hill Gold Mine',
+          lat: -35.2750,
+          lng: 148.0350,
+          type: 'historic',
+          status: '🏛️ Historical Hard-Rock Shafts',
+          district: 'Adelong / Shepard’s Town, NSW',
+          description: 'Major historic producer on Gibraltar Hill. Intensely sheared quartz veins with native gold and rich pyrite mineralization.',
+          depthCategory: '15 to 120m Shafts',
+          prospectingMethod: 'Rock Chip & Detector Coil Sweep',
+          pathfinders: ['Gold', 'Galena', 'Sphalerite', 'Quartz']
+        },
+
+        // Bendigo, VIC
+        {
+          id: 'central_deborah_bendigo',
+          name: 'Central Deborah Gold Mine',
+          lat: -36.7645,
+          lng: 144.2721,
+          type: 'active',
+          status: '⚡ Deep Reef Shaft & Underground Heritage Mine',
+          district: 'Bendigo Goldfield, VIC',
+          description: 'Historic operational shaft reaching 412m depth on the Deborah Anticline line of reef. Bendigo produced over 22 million ounces of gold.',
+          depthCategory: '50 to 500m+ Saddle Reefs',
+          prospectingMethod: 'Underground Shafting & Deep Reef Drilling',
+          pathfinders: ['Quartz Saddle Reefs', 'Arsenopyrite', 'Gold']
+        },
+
+        // Kalgoorlie, WA
+        {
+          id: 'super_pit_kalgoorlie',
+          name: 'Super Pit (KCGM / Fimiston Open Pit)',
+          lat: -30.7850,
+          lng: 121.5050,
+          type: 'active',
+          status: '⚡ Active Giant Open Pit Gold Mine',
+          district: 'Golden Mile, Kalgoorlie WA',
+          description: 'One of the world’s largest producing open pit gold mines. Extracted over 60 million ounces of gold from sheared Golden Mile Dolerite.',
+          depthCategory: '0 to 600m Pit Bounds',
+          prospectingMethod: 'Heavy Mining Fleet & Diamond Blast Hole Drilling',
+          pathfinders: ['Tellurides', 'Pyrite', 'Gold', 'Silicification']
+        },
+
+        // Hill End, NSW
+        {
+          id: 'hawkins_hill_hillend',
+          name: 'Hawkins Hill Gold Mine (Beyers & Holtermann Specimen)',
+          lat: -33.0361,
+          lng: 149.4140,
+          type: 'historic',
+          status: '🏛️ World-Record Quartz Reef Mine',
+          district: 'Hill End Goldfield, NSW',
+          description: 'Site of the famous 1872 Holtermann Nugget (286kg specimen containing 3,000+ oz gold). High-grade quartz veins in metasediments.',
+          depthCategory: '0 to 200m Quartz Vein Shafts',
+          prospectingMethod: 'Detecting & Hand Trenching',
+          pathfinders: ['Coarse Free Gold', 'Quartz Blows', 'Slate Shears']
+        },
+
+        // Charters Towers, QLD
+        {
+          id: 'brilliant_reef_charters',
+          name: 'Brilliant & Day Dawn Reefs',
+          lat: -20.0762,
+          lng: 146.2625,
+          type: 'historic',
+          status: '🏛️ Historic Underground Shaft Complex',
+          district: 'Charters Towers Goldfield, QLD',
+          description: 'Deep granite-hosted quartz fault veins. Produced over 6.6 million ounces of high-grade gold.',
+          depthCategory: '30 to 800m Shafts',
+          prospectingMethod: 'Diamond Core Drilling & Deep Underground Reefing',
+          pathfinders: ['Galena', 'Sphalerite', 'Pyrite', 'Electrum']
+        },
+
+        // Additional Regional NSW & VIC Fields
+        {
+          id: 'kildary_goldfield',
+          name: 'Kildary Goldfield (Golden Fleece & Mystery)',
+          lat: -34.121,
+          lng: 147.0066,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Historic goldfield ~20km ENE of Ardlethan with quartz shear lodes.',
+          depthCategory: '0m - 90m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz Shear Lodes', 'Gold']
+        },
+        {
+          id: 'harry_smith_gold_mine',
+          name: 'Harry Smith Gold Mine (Kamarah)',
+          lat: -34.5046,
+          lng: 146.8667,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Major historic gold producer ~25km south of Ardlethan with high-grade quartz veins.',
+          depthCategory: '0m - 110m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['High-Grade Quartz Veins', 'Gold']
+        },
+        {
+    id: 'golden_spray_workings',
+    name: 'Golden Spray Workings',
+    lat: -34.5042,
+    lng: 146.8661,
+    type: 'historic',
+    status: '🏛️ Parallel Quartz Reef',
+    district: 'NSW (Bourke County / Grong Grong)',
+    description: 'A parallel lode sitting immediately adjacent to the main Harry Smith reef. Features coarse, ultra-rich gold pockets locked in steeply dipping quartz strings.',
+    depthCategory: '0m - 40m',
+    prospectingMethod: 'Metal Detector & Hard Rock Mining',
+    pathfinders: ['Coarse Quartz Strings', 'Steeply Dipping Shear Zones']
+  },
+  {
+    id: 'silver_spray_workings',
+    name: 'Silver Spray Workings',
+    lat: -34.5051,
+    lng: 146.8673,
+    type: 'historic',
+    status: '🏛️ Mineralised Quartz Lode',
+    district: 'NSW (Bourke County / Grong Grong)',
+    description: 'Shallow historic pits targeting a milky-white quartz reef heavily mineralised with shimmering iron pyrites and high-grade near-surface gold.',
+    depthCategory: '0m - 30m',
+    prospectingMethod: 'Metal Detector & Loaming',
+    pathfinders: ['Milky-White Quartz', 'Iron Pyrites', 'Base-Metal Sulfides']
+  },
+   {
+    id: 'lone_hand_mine',
+    name: 'Lone Hand Gold Mine',
+    lat: -34.5029,
+    lng: 146.8612,
+    type: 'historic',
+    status: '🏛️ Western Offset Quartz Reef',
+    district: 'NSW (Bourke County / Grong Grong)',
+    description: 'The distinct western step-out shaft sitting on the opposing side of the local road/highway alignment. Targets a narrow, highly fractured quartz structure that runs parallel to the main Harry Smith lode line.',
+    depthCategory: '0m - 45m',
+    prospectingMethod: 'Metal Detector & Loaming',
+    pathfinders: ['Fractured Wall-Rock Quartz', 'Localized Shear Indicators']
+  },
+        {
+          id: 'buddigower_gold_reefs',
+          name: 'Buddigower Gold Reefs',
+          lat: -34.0154,
+          lng: 147.0932,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Quartz-tourmaline shear veins with reported gold workings ~18km NW of Ardlethan.',
+          depthCategory: '0m - 65m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz-Tourmaline Shear Veins', 'Gold']
+        },
+        {
+          id: 'cowabbie_goldfield',
+          name: 'Cowabbie Goldfield & Belmore Reef',
+          lat: -34.5848,
+          lng: 146.9538,
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Quartz gold reef system ~28km south of Ardlethan towards Coolamon.',
+          depthCategory: '0m - 85m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz Gold Reef System', 'Gold']
+        },
+        {
+          id: 'manna_hill_gold_mine',
+          name: 'Manna Hill Gold Mine (Beckom)',
+          lat: -34.27,
+          lng: 147.02,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Quartz gold reef lodes near Beckom, ~15km NE of Ardlethan.',
+          depthCategory: '0m - 75m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz Gold Reef Lodes', 'Gold']
+        },
+        {
+          id: 'barellan_gold_quartz_lodes',
+          name: 'Barellan Gold & Quartz Lodes',
+          lat: -34.2583,
+          lng: 146.5917,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Quartz gold veins and surfacing ~30km NW of Ardlethan.',
+          depthCategory: '0m - 50m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz Gold Veins', 'Surfacing']
+        },
+        {
+          id: 'colinroobie_methul_gold_reefs',
+          name: 'Colinroobie & Methul Gold Reefs',
+          lat: -34.61,
+          lng: 147.12,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Quartz gold lodes in metasediments ~28km SE of Ardlethan.',
+          depthCategory: '0m - 60m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz Gold Lodes', 'Metasediments']
+        },
+        {
+          id: 'waroo_south_woodbine_gold_workings',
+          name: 'Waroo / South Woodbine Gold Workings',
+          lat: -34.5085,
+          lng: 146.8524,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Alluvial gold wash and quartz leader veins ~22km SW of Ardlethan.',
+          depthCategory: '0m - 12m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Alluvial Wash', 'Quartz Leader Veins']
+        },
+        {
+          id: 'mongarlowe_little_river',
+          name: 'Mongarlowe / Little River',
+          lat: -35.438,
+          lng: 149.948,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Rich historic alluvial wash along Little River and Mongarlowe goldfield.',
+          depthCategory: '0m - 6m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Rich Alluvial Wash', 'Gold']
+        },
+        {
+          id: 'pooncarie_murray_basin_wash',
+          name: 'Pooncarie / Murray Basin Wash',
+          lat: -33.382,
+          lng: 142.568,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Reported fine alluvial gold in relict tertiary river terraces.',
+          depthCategory: '0m - 10m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Fine Alluvial Gold', 'Tertiary River Terraces']
+        },
+        {
+          id: 'tooloom_alluvial_diggings',
+          name: 'Tooloom Alluvial Diggings',
+          lat: -28.618,
+          lng: 152.418,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Northern Rivers district historic alluvial wash and creek sluicing.',
+          depthCategory: '0m - 4m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Alluvial Wash', 'Creek Gravels']
+        },
+        {
+          id: 'uralla_rocky_river_goldfield',
+          name: 'Uralla (Rocky River Goldfield)',
+          lat: -30.648,
+          lng: 151.488,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Rich alluvial gravels and tertiary basalt-capped leads.',
+          depthCategory: '0m - 12m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Rich Alluvial Gravels', 'Basalt-Capped Leads']
+        },
+        {
+          id: 'sunny_corner_dark_corner_alluvials',
+          name: 'Sunny Corner / Dark Corner Alluvials',
+          lat: -33.388,
+          lng: 149.898,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'High-country creek gravels and alluvial surface wash.',
+          depthCategory: '0m - 5m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Creek Gravels', 'Surface Wash']
+        },
+        {
+          id: 'trunkey_creek_alluvial_wash',
+          name: 'Trunkey Creek Alluvial Wash',
+          lat: -33.828,
+          lng: 149.338,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Creek sluicing flats and surfacing along Abercrombie River tributaries.',
+          depthCategory: '0m - 4m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Creek Sluicing Flats', 'Abercrombie Tributaries']
+        },
+        {
+          id: 'tuena_abercrombie_river_wash',
+          name: 'Tuena & Abercrombie River Wash',
+          lat: -34.128,
+          lng: 149.328,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Historic river gravel bars and gravel washing along the Abercrombie River.',
+          depthCategory: '0m - 6m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['River Gravel Bars', 'Gravel Wash']
+        },
+        {
+          id: 'pambula_river_gravels',
+          name: 'Pambula River Gravels',
+          lat: -36.938,
+          lng: 149.888,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Shallow alluvial wash derived from epithermal quartz breccias.',
+          depthCategory: '0m - 4m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Shallow Alluvial Wash', 'Epithermal Quartz Breccias']
+        },
+        {
+          id: 'braidwood_shoalhaven_river_gravels',
+          name: 'Braidwood / Shoalhaven River Gravels',
+          lat: -35.448,
+          lng: 149.798,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Shoalhaven River terraces and historic hydraulic sluicing cliffs.',
+          depthCategory: '0m - 8m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['River Terraces', 'Hydraulic Sluicing Cliffs']
+        },
+        {
+          id: 'yambulla_alluvial_field',
+          name: 'Yambulla Alluvial Field',
+          lat: -37.338,
+          lng: 149.718,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Far South Coast granite-derived creek wash and shallow surfacing.',
+          depthCategory: '0m - 5m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Granite-Derived Creek Wash', 'Shallow Surfacing']
+        },
+        {
+          id: 'drake_timbarra_granite_wash',
+          name: 'Drake / Timbarra Granite Wash',
+          lat: -28.928,
+          lng: 152.348,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'New England granite belt alluvial gravels and gold-bearing wash.',
+          depthCategory: '0m - 6m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Granite Belt Gravels', 'Gold-Bearing Wash']
+        },
+        {
+          id: 'coramba_orara_river_alluvials',
+          name: 'Coramba & Orara River Alluvials',
+          lat: -30.228,
+          lng: 152.988,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Coffs Harbour hinterland creek gravels and river sluicing.',
+          depthCategory: '0m - 4m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Creek Gravels', 'River Wash']
+        },
+        {
+          id: 'bingara_gwydir_river_sluicing',
+          name: 'Bingara / Gwydir River Sluicing',
+          lat: -29.868,
+          lng: 150.568,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Gwydir River gravel bars and diamond-gold gravel terraces.',
+          depthCategory: '0m - 5m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Gwydir River Gravel Bars', 'Diamond-Gold Terraces']
+        },
+        {
+          id: 'nundle_peel_river_gravels',
+          name: 'Nundle & Peel River Gravels',
+          lat: -31.458,
+          lng: 151.128,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NSW',
+          description: 'Historic Peel River gravel bars and Hanging Rock alluvial gullies.',
+          depthCategory: '0m - 6m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Peel River Gravel Bars', 'Alluvial Gullies']
+        },
+        {
+          id: 'ballarat_surface_diggings',
+          name: 'Ballarat Surface Diggings',
+          lat: -37.568,
+          lng: 143.868,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'VIC',
+          description: "Site of Victoria's first major 1850s rush along Yarrowee Creek.",
+          depthCategory: '0m - 5m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Yarrowee Creek Gravels', 'Gold']
+        },
+        {
+          id: 'castlemaine_forest_creek_diggings',
+          name: 'Castlemaine (Forest Creek Diggings)',
+          lat: -37.0672,
+          lng: 144.2231,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'VIC',
+          description: "Extensive surface gravel diggings along Forest Creek and Campbell's Creek.",
+          depthCategory: '0m - 6m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Forest Creek Gravels', 'Surface Diggings']
+        },
+        {
+          id: 'yackandandah_creek',
+          name: 'Yackandandah Creek',
+          lat: -36.308,
+          lng: 146.848,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'VIC',
+          description: 'Rich alluvial valley gravels sluiced extensively during the 1860s.',
+          depthCategory: '0m - 8m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Alluvial Valley Gravels', 'Gold']
+        },
+        {
+          id: 'berlin_rheola_nugget_field',
+          name: 'Berlin / Rheola Nugget Field',
+          lat: -36.628,
+          lng: 143.688,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'VIC',
+          description: 'Shallow clay gullies famous for massive coarse gold nuggets.',
+          depthCategory: '0m - 3m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Coarse Gold Nuggets', 'Clay Gullies']
+        },
+        {
+          id: 'omeo_livingstone_creek_sluicing',
+          name: 'Omeo / Livingstone Creek Sluicing',
+          lat: -37.098,
+          lng: 147.602,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'VIC',
+          description: 'High Plains hydraulic sluicing cliffs along Livingstone Creek.',
+          depthCategory: '0m - 8m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Hydraulic Sluicing Cliffs', 'Livingstone Creek Wash']
+        },
+        {
+          id: 'eldorado_reedy_creek_dredging',
+          name: 'Eldorado / Reedy Creek Dredging',
+          lat: -36.312,
+          lng: 146.528,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'VIC',
+          description: 'Deep alluvial flat sluiced and dredged for gold and tin.',
+          depthCategory: '0m - 20m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Alluvial Flat Wash', 'Tin', 'Gold']
+        },
+        {
+          id: 'dart_river_alluvial_gully_wash',
+          name: 'Dart River Alluvial Gully Wash',
+          lat: -36.528,
+          lng: 147.518,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'VIC',
+          description: 'Remote North-East Victorian mountain stream gravel diggings.',
+          depthCategory: '0m - 4m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Mountain Stream Gravels', 'Gully Wash']
+        },
+        {
+          id: 'gaffneys_creek_alluvial_flats',
+          name: "Gaffney's Creek Alluvial Flats",
+          lat: -37.488,
+          lng: 146.188,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'VIC',
+          description: 'Goulburn River tributary alluvial gravels below diorite dyke swarms.',
+          depthCategory: '0m - 5m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Alluvial Gravels', 'Diorite Dyke Swarms']
+        },
+        {
+          id: 'jamieson_howqua_river_gravels',
+          name: 'Jamieson & Howqua River Gravels',
+          lat: -37.308,
+          lng: 146.138,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'VIC',
+          description: 'Goulburn River headwaters mountain creek gravel wash.',
+          depthCategory: '0m - 6m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Mountain Creek Gravel Wash', 'Gold']
+        },
+        {
+          id: 'palmer_river_goldfield',
+          name: 'Palmer River Goldfield',
+          lat: -16.1,
+          lng: 144.78,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'QLD',
+          description: 'Extensive surface alluvial river gravels.',
+          depthCategory: '0m - 3m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Surface Alluvial River Gravels', 'Gold']
+        },
+        {
+          id: 'pine_creek_goldfield',
+          name: 'Pine Creek Goldfield',
+          lat: -13.8261,
+          lng: 131.8344,
+          type: 'historic',
+          status: '🏛️ Surface / Alluvial Diggings',
+          district: 'NT',
+          description: 'Alluvial surface fields and quartz anticlinal structures.',
+          depthCategory: '0m - 10m',
+          prospectingMethod: 'Metal Detector, Highbanking, Sluicing & Panning',
+          pathfinders: ['Alluvial Surface Fields', 'Quartz Anticlinal Structures']
+        },
+        {
+          id: 'cobar_shear_belt_peak_mine',
+          name: 'Cobar Shear Belt (Peak Mine)',
+          lat: -31.638,
+          lng: 145.882,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Major structurally controlled orogenic shear-hosted Au-Cu deposit along Cobar Fault Zone.',
+          depthCategory: '0m - 1200m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Gold', 'Copper', 'Cobar Fault Zone']
+        },
+        {
+          id: 'mount_boppy_gold_mine_canbelego',
+          name: 'Mount Boppy Gold Mine (Canbelego)',
+          lat: -31.545,
+          lng: 146.291,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Historically famous ultra-rich shear-hosted quartz vein and breccia lode.',
+          depthCategory: '0m - 280m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz Vein', 'Breccia Lode']
+        },
+        {
+          id: 'hillgrove_eleanora_bakers_creek',
+          name: 'Hillgrove (Eleanora & Bakers Creek)',
+          lat: -30.562,
+          lng: 151.898,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'High-grade New England orogenic antimony-gold shear vein system.',
+          depthCategory: '0m - 800m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Antimony', 'Gold Shear Veins']
+        },
+        {
+          id: 'lucknow_goldfield_orange',
+          name: 'Lucknow Goldfield (Orange)',
+          lat: -33.351,
+          lng: 149.162,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Rich contact shear zone lodes along ultramafic/serpentine and altered basalt contacts.',
+          depthCategory: '0m - 300m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Ultramafic Contact', 'Serpentine', 'Altered Basalt']
+        },
+        {
+          id: 'west_wyalong_shear_zone',
+          name: 'West Wyalong Shear Zone',
+          lat: -33.921,
+          lng: 147.208,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Ordovician volcanic and metasediment-hosted orogenic quartz shear veins.',
+          depthCategory: '0m - 400m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Ordovician Volcanics', 'Quartz Shear Veins']
+        },
+        {
+          id: 'weethalle_restdown_reefs',
+          name: 'Weethalle / Restdown Reefs',
+          lat: -33.872,
+          lng: 146.618,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Lesser-known shear-hosted quartz veins in metasediments and granitic contacts.',
+          depthCategory: '0m - 120m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz Veins', 'Granitic Contacts']
+        },
+        {
+          id: 'euratha_gold_reefs_weethalle',
+          name: 'Euratha Gold Reefs (Weethalle)',
+          lat: -33.812,
+          lng: 146.482,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'High-grade quartz shear lodes hosted in altered Ordovician metasediments.',
+          depthCategory: '0m - 90m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz Shear Lodes', 'Altered Metasediments']
+        },
+        {
+          id: 'yalgogrin_goldfield',
+          name: 'Yalgogrin Goldfield',
+          lat: -33.8403,
+          lng: 146.8489,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Quartz-tourmaline shear veins hosted in Silurian granite west of West Wyalong.',
+          depthCategory: '0m - 110m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz-Tourmaline Shear Veins', 'Silurian Granite']
+        },
+        {
+          id: 'barmedman_jacksons_reef',
+          name: "Barmedman / Jackson's Reef",
+          lat: -34.148,
+          lng: 147.388,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Fault-controlled shear quartz lodes hosted in slate and mudstone.',
+          depthCategory: '0m - 140m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Fault Quartz Lodes', 'Slate', 'Mudstone']
+        },
+        {
+          id: 'temora_quartz_reefs_mother_o_gold',
+          name: "Temora Quartz Reefs (Mother O' Gold)",
+          lat: -34.442,
+          lng: 147.532,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Sheared quartz lodes along the Gilgai structural corridor.',
+          depthCategory: '0m - 180m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Sheared Quartz Lodes', 'Gilgai Corridor']
+        },
+        {
+          id: 'sebastopol_reefs_temora_district',
+          name: 'Sebastopol Reefs (Temora District)',
+          lat: -34.582,
+          lng: 147.518,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Historic shear zone quartz veins in Silurian metasedimentary rocks.',
+          depthCategory: '0m - 130m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Shear Zone Quartz Veins', 'Metasedimentary Rocks']
+        },
+        {
+          id: 'adelong_victoria_old_apple_tree',
+          name: 'Adelong (Victoria & Old Apple Tree)',
+          lat: -35.308,
+          lng: 148.058,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Granitoid-hosted shear zone quartz reef system.',
+          depthCategory: '0m - 350m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Granitoid Shear Zones', 'Quartz Reef System']
+        },
+        {
+          id: 'hargraves_shear_saddle_reefs',
+          name: 'Hargraves Shear & Saddle Reefs',
+          lat: -32.785,
+          lng: 149.462,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Lachlan Fold Belt turbidite-hosted orogenic quartz shear reefs.',
+          depthCategory: '0m - 250m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Turbidite', 'Orogenic Quartz Shear Reefs']
+        },
+        {
+          id: 'gundagai_shear_belt_prince_of_wales',
+          name: 'Gundagai Shear Belt (Prince of Wales)',
+          lat: -35.062,
+          lng: 148.108,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Orogenic quartz veins controlled by serpentinite-metasediment shear zone.',
+          depthCategory: '0m - 200m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Serpentinite Shear Zone', 'Quartz Veins']
+        },
+        {
+          id: 'grenfell_goldfield_consols_reef',
+          name: 'Grenfell Goldfield (Consols Reef)',
+          lat: -33.898,
+          lng: 148.162,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Granite and slate contact orogenic quartz shear lodes.',
+          depthCategory: '0m - 220m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Granite-Slate Contact', 'Quartz Shear Lodes']
+        },
+        {
+          id: 'bimbi_quandialla_reefs',
+          name: 'Bimbi & Quandialla Reefs',
+          lat: -33.952,
+          lng: 147.918,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Lesser-known quartz shear veins in folded Silurian metasediments.',
+          depthCategory: '0m - 80m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz Shear Veins', 'Silurian Metasediments']
+        },
+        {
+          id: 'harden_young_shear_zone',
+          name: 'Harden / Young Shear Zone',
+          lat: -34.548,
+          lng: 148.368,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'High-grade shear zone quartz veins hosted in Silurian granodiorite.',
+          depthCategory: '0m - 240m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Silurian Granodiorite', 'Shear Zone Quartz Veins']
+        },
+        {
+          id: 'trunkey_creek_shear_reefs',
+          name: 'Trunkey Creek Shear Reefs',
+          lat: -33.821,
+          lng: 149.332,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Parallel shear-hosted orogenic quartz veins in folded Silurian sediments.',
+          depthCategory: '0m - 180m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Parallel Quartz Veins', 'Silurian Sediments']
+        },
+        {
+          id: 'dalmorton_goldfield',
+          name: 'Dalmorton Goldfield',
+          lat: -29.882,
+          lng: 152.552,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'New England Orogen fault-hosted quartz shear veins in metasediments.',
+          depthCategory: '0m - 150m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Fault-Hosted Quartz Veins', 'Metasediments']
+        },
+        {
+          id: 'nundle_hanging_rock_lodes',
+          name: 'Nundle (Hanging Rock Lodes)',
+          lat: -31.458,
+          lng: 151.132,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'NSW',
+          description: 'Peel Fault zone orogenic quartz veins associated with serpentinite boundary.',
+          depthCategory: '0m - 150m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Peel Fault Zone', 'Serpentinite Boundary']
+        },
+        {
+          id: 'fosterville_gold_mine_swan_zone',
+          name: 'Fosterville Gold Mine (Swan Zone)',
+          lat: -36.697,
+          lng: 144.502,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'World-class high-grade epizonal orogenic shear zone in Ordovician turbidites.',
+          depthCategory: '0m - 1300m+',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Epizonal Shear Zone', 'Ordovician Turbidites']
+        },
+        {
+          id: 'stawell_magdala_mine',
+          name: 'Stawell Magdala Mine',
+          lat: -37.058,
+          lng: 142.822,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'Orogenic gold system developed on basalt-metasediment shear contact.',
+          depthCategory: '0m - 1600m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Basalt-Metasediment Contact', 'Shear Zone']
+        },
+        {
+          id: 'costerfield_sb_au_mine',
+          name: 'Costerfield Sb-Au Mine',
+          lat: -36.883,
+          lng: 144.789,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'High-grade orogenic stibnite-quartz shear vein system in Silurian sediments.',
+          depthCategory: '0m - 800m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Stibnite', 'Quartz Shear Veins']
+        },
+        {
+          id: 'walhalla_cohens_reef',
+          name: "Walhalla (Cohen's Reef)",
+          lat: -37.944,
+          lng: 146.452,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'Famous high-grade dyke-associated orogenic shear quartz lode.',
+          depthCategory: '0m - 1100m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Dyke-Associated Shear', 'Quartz Lode']
+        },
+        {
+          id: 'morning_star_mine_woods_point',
+          name: 'Morning Star Mine (Woods Point)',
+          lat: -37.568,
+          lng: 146.252,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'Diorite dyke bulge intersected by multiple orogenic quartz shear ladder veins.',
+          depthCategory: '0m - 800m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Diorite Dyke Bulge', 'Ladder Veins']
+        },
+        {
+          id: 'wattle_gully_mine_castlemaine',
+          name: 'Wattle Gully Mine (Castlemaine)',
+          lat: -37.081,
+          lng: 144.221,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'Classic fault-hosted orogenic quartz shear reef in Ordovician slate.',
+          depthCategory: '0m - 350m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Fault-Hosted Quartz Reef', 'Ordovician Slate']
+        },
+        {
+          id: 'maldon_union_eaglehawk_reefs',
+          name: 'Maldon (Union & Eaglehawk Reefs)',
+          lat: -36.996,
+          lng: 144.068,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'Granite-proximal metamorphic orogenic shear quartz reefs.',
+          depthCategory: '0m - 600m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Granite-Proximal Shear', 'Quartz Reefs']
+        },
+        {
+          id: 'daylesford_ajax_cornish_reefs',
+          name: 'Daylesford (Ajax & Cornish Reefs)',
+          lat: -37.341,
+          lng: 144.148,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'Ordovician turbidite-hosted reverse fault shear quartz reefs.',
+          depthCategory: '0m - 400m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Ordovician Turbidites', 'Reverse Fault Shear']
+        },
+        {
+          id: 'a1_gold_mine_gaffneys_creek',
+          name: "A1 Gold Mine (Gaffney's Creek)",
+          lat: -37.498,
+          lng: 146.198,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'Diorite dyke-hosted shear quartz floor veins.',
+          depthCategory: '0m - 700m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Diorite Dyke', 'Quartz Floor Veins']
+        },
+        {
+          id: 'berringa_goldfield_birthday_tunnel',
+          name: 'Berringa Goldfield (Birthday Tunnel)',
+          lat: -37.712,
+          lng: 143.682,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'Prolific shear zone quartz lodes in Ordovician metasediments.',
+          depthCategory: '0m - 400m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Shear Zone Quartz Lodes', 'Ordovician Metasediments']
+        },
+        {
+          id: 'scarsdale_jubilee_mine',
+          name: 'Scarsdale / Jubilee Mine',
+          lat: -37.668,
+          lng: 143.658,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'Shear-hosted quartz vein cutting folded mudstone and slate.',
+          depthCategory: '0m - 320m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz Vein', 'Folded Mudstone', 'Slate']
+        },
+        {
+          id: 'egerton_goldfield_mount_egerton',
+          name: 'Egerton Goldfield (Mount Egerton)',
+          lat: -37.548,
+          lng: 144.118,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'High-grade shear zone quartz lodes in western Lachlan slate belt.',
+          depthCategory: '0m - 380m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Shear Zone Quartz Lodes', 'Slate Belt']
+        },
+        {
+          id: 'steiglitz_albion_south_reefs',
+          name: 'Steiglitz (Albion & South Reefs)',
+          lat: -37.882,
+          lng: 144.188,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'Brisbane Ranges shear-hosted quartz lodes in Ordovician slate.',
+          depthCategory: '0m - 300m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Shear-Hosted Quartz Lodes', 'Ordovician Slate']
+        },
+        {
+          id: 'whroo_rushworth_reefs',
+          name: 'Whroo & Rushworth Reefs',
+          lat: -36.688,
+          lng: 145.018,
+          type: 'historic',
+          status: '🏛️ Orogenic Shear Reef',
+          district: 'VIC',
+          description: 'Sheared quartz-stibnite lodes in Silurian sandstone and mudstone.',
+          depthCategory: '0m - 180m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartz-Stibnite Lodes', 'Silurian Sandstone']
+        },
+        {
+          id: 'cowal_gold_operation_lake_cowal',
+          name: 'Cowal Gold Operation (Lake Cowal)',
+          lat: -33.6333,
+          lng: 147.3833,
+          type: 'historic',
+          status: '🏛️ Epithermal Quartz System',
+          district: 'NSW',
+          description: 'Major low-to-intermediate sulfidation epithermal gold deposit in Ordovician rocks.',
+          depthCategory: '0m - 350m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Epithermal Gold', 'Sulfidation Zones']
+        },
+        {
+          id: 'gidginbung_gold_mine_temora',
+          name: 'Gidginbung Gold Mine (Temora)',
+          lat: -34.253,
+          lng: 147.458,
+          type: 'historic',
+          status: '🏛️ Epithermal Quartz System',
+          district: 'NSW',
+          description: 'Prototypical high-sulfidation epithermal gold-copper deposit.',
+          depthCategory: '0m - 200m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['High-Sulfidation Deposit', 'Gold-Copper']
+        },
+        {
+          id: 'peak_hill_gold_mine',
+          name: 'Peak Hill Gold Mine',
+          lat: -32.723,
+          lng: 148.188,
+          type: 'historic',
+          status: '🏛️ Epithermal Quartz System',
+          district: 'NSW',
+          description: 'High-sulfidation epithermal system with extensive vuggy silica alteration.',
+          depthCategory: '0m - 180m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Vuggy Silica Alteration', 'High-Sulfidation Epithermal']
+        },
+        {
+          id: 'mineral_hill_pearse_reefs',
+          name: 'Mineral Hill (Pearse Reefs)',
+          lat: -32.551,
+          lng: 146.985,
+          type: 'historic',
+          status: '🏛️ Epithermal Quartz System',
+          district: 'NSW',
+          description: 'Devonian epithermal gold-silver deposit with high-grade oxide quartz zones.',
+          depthCategory: '0m - 250m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Oxide Quartz Zones', 'Gold-Silver Deposit']
+        },
+        {
+          id: 'hill_800_jamieson',
+          name: 'Hill 800 (Jamieson)',
+          lat: -37.3261,
+          lng: 146.3753,
+          type: 'historic',
+          status: '🏛️ Epithermal Quartz System',
+          district: 'VIC',
+          description: 'High-grade Cambrian calc-alkaline volcanic-hosted epithermal gold-copper system.',
+          depthCategory: '0m - 250m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Calc-Alkaline Volcanics', 'Epithermal Gold-Copper']
+        },
+        {
+          id: 'sunday_creek_system',
+          name: 'Sunday Creek System',
+          lat: -37.348,
+          lng: 145.185,
+          type: 'historic',
+          status: '🏛️ Epithermal Quartz System',
+          district: 'VIC',
+          description: 'High-grade epizonal/epithermal transition gold-antimony quartz vein system.',
+          depthCategory: '0m - 400m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Antimony', 'Gold-Antimony Quartz Veins']
+        },
+        {
+          id: 'ballarat_deep_leads',
+          name: 'Ballarat Deep Leads',
+          lat: -37.5622,
+          lng: 143.8503,
+          type: 'historic',
+          status: '🏛️ Deep Lead System',
+          district: 'VIC',
+          description: 'Classic Tertiary deep lead river systems buried under thick basalt flows.',
+          depthCategory: '80m - 150m under basalt',
+          prospectingMethod: 'Underground Shaft Sinking & Shaft Prospecting',
+          pathfinders: ['Deep Lead Channels', 'Tertiary Basalt Cover']
+        },
+        {
+          id: 'creswick_deep_lead_complex',
+          name: 'Creswick Deep Lead Complex',
+          lat: -37.4251,
+          lng: 143.8938,
+          type: 'historic',
+          status: '🏛️ Deep Lead System',
+          district: 'VIC',
+          description: 'Extensive buried deep leads; site of historic New Australasian disaster.',
+          depthCategory: '40m - 110m',
+          prospectingMethod: 'Underground Shaft Sinking & Shaft Prospecting',
+          pathfinders: ['Buried Deep Leads', 'Ancient River Channels']
+        },
+        {
+          id: 'chiltern_rutherglen_leads',
+          name: 'Chiltern / Rutherglen Leads',
+          lat: -36.1524,
+          lng: 146.6083,
+          type: 'historic',
+          status: '🏛️ Deep Lead System',
+          district: 'VIC',
+          description: 'Major northern Victorian deep lead gold system.',
+          depthCategory: '90m - 120m',
+          prospectingMethod: 'Underground Shaft Sinking & Shaft Prospecting',
+          pathfinders: ['Deep Lead Gold System', 'Subterranean Channels']
+        },
+        {
+          id: 'gulgong_deep_leads',
+          name: 'Gulgong Deep Leads',
+          lat: -32.3625,
+          lng: 149.5322,
+          type: 'historic',
+          status: '🏛️ Deep Lead System',
+          district: 'NSW',
+          description: 'Extensive auriferous ancient river beds capped by basalt.',
+          depthCategory: '20m - 60m',
+          prospectingMethod: 'Underground Shaft Sinking & Shaft Prospecting',
+          pathfinders: ['Auriferous River Beds', 'Basalt Cap']
+        },
+        {
+          id: 'forbes_parkes_deep_leads',
+          name: 'Forbes / Parkes Deep Leads',
+          lat: -33.3833,
+          lng: 148.0167,
+          type: 'historic',
+          status: '🏛️ Deep Lead System',
+          district: 'NSW',
+          description: 'Lachlan River ancient channel leads.',
+          depthCategory: '30m - 75m',
+          prospectingMethod: 'Underground Shaft Sinking & Shaft Prospecting',
+          pathfinders: ['Lachlan Ancient Channel Leads', 'Gold']
+        },
+        {
+          id: 'beaconsfield',
+          name: 'Beaconsfield Gold Mine',
+          lat: -41.2,
+          lng: 146.8167,
+          type: 'historic',
+          status: '🏛️ Hard Rock Quartz Reef System',
+          district: 'TAS',
+          description: 'Deep reef gold deposit hosted in quartzites.',
+          depthCategory: 'To 1000m',
+          prospectingMethod: 'Metal Detector & Hard Rock Mining',
+          pathfinders: ['Quartzites', 'Deep Reef Gold']
+        },
+        
+      ];
+
+      const GOLD_PROFILES = {
+        all: {
+          name: "All Deposit Systems (Combined)",
+          wFault: 25, wMine: 35, wClay: 20, wGeochem: 20,
+          lblFault: "Regional Structural & Drainage Trend",
+          lblMineProx: "All Known Workings Proximity",
+          lblClay: "Alteration & Heavy Mineral Horizon",
+          lblGeochem: "Multi-Element Pathfinder Halo",
+          pathfinders: ["Free Gold (Au)", "Quartz Float", "Arsenopyrite", "Black Sands"],
+          hostRocks: "All Host Lithologies & Regolith Profiles",
+          depthText: "0 to 200+ meters (Surface Wash to Hard-Rock Reefs)",
+          depthCategory: "🌐 All Prospecting & Mining Targets",
+          prospectingMethod: "Metal Detector, Sluice/Pan & Geological Sampling"
+        },
+        alluvial: {
+          name: "Alluvial & Deep Leads (Beechworth Style)",
+          wFault: 25, wMine: 35, wClay: 20, wGeochem: 20,
+          lblFault: "Basement Drainage / Trap Structure",
+          lblMineProx: "Historic Diggings & Panning Proximity",
+          lblClay: "Fe-Clay / Heavy Mineral Horizon",
+          lblGeochem: "Heavy Mineral Stream Anomaly",
+          pathfinders: ["Free Gold Grains (Au)", "Magnetite", "Black Sands", "Cassiterite"],
+          hostRocks: "Tertiary River Gravels & Deep Leads",
+          depthText: "0 to 12 meters (Surface Streams to Buried Gravels)",
+          depthCategory: "🎯 Detectorist, Sluicing & Panning Target",
+          prospectingMethod: "Metal Detector, Sluice Box, Gold Pan & Crevicing Tools"
+        },
+        placer: {
+          name: "Placer & Alluvial Wash Locations",
+          wFault: 20, wMine: 40, wClay: 20, wGeochem: 20,
+          lblFault: "Drainage / Trap Structure",
+          lblMineProx: "Wash Proximity",
+          lblClay: "Fe-Clay Horizon",
+          lblGeochem: "Stream Anomaly",
+          pathfinders: ["Free Gold Grains (Au)", "Magnetite", "Black Sands"],
+          hostRocks: "Surface Alluvium & Terraces",
+          depthText: "0 to 8 meters (Surface Wash)",
+          depthCategory: "🎯 Alluvial & Detectorist Target",
+          prospectingMethod: "Metal Detector, Sluice Box & Gold Pan"
+        },
+        orogenic: {
+          name: "Orogenic Shear Reefs (Adelong / Bendigo)",
+          wFault: 35, wMine: 30, wClay: 20, wGeochem: 15,
+          lblFault: "Major Shear Corridor & Quartz Reef",
+          lblMineProx: "Mine & Historic Shaft Proximity Halo",
+          lblClay: "Sericite / Quartz Alteration Band",
+          lblGeochem: "Arsenic-Antimony Pathfinder Halo",
+          pathfinders: ["Arsenic (As)", "Antimony (Sb)", "Pyrite", "Coarse Free Gold"],
+          hostRocks: "Granodiorite Shears, Metasediments & Greenstone Formations",
+          depthText: "0 to 180+ meters (Reef Outcrops to Deep Shafts)",
+          depthCategory: "⛏️ Hard-Rock Underground & Quartz Blows",
+          prospectingMethod: "Coil Metal Detector (Outcrops), Rock Loaming & Shaft Reef Digging"
+        },
+        epithermal: {
+          name: "Epithermal Quartz Outcrops",
+          wFault: 25, wMine: 25, wClay: 30, wGeochem: 20,
+          lblFault: "Breccia Zone & Quartz Blows",
+          lblMineProx: "Historic Outcrop Diggings Distance",
+          lblClay: "High-Al Illite / Clay Alteration",
+          lblGeochem: "Au-Ag-Te Surface Pathfinder Halo",
+          pathfinders: ["Gold (Au)", "Silver (Ag)", "Tellurium (Te)"],
+          hostRocks: "Felsic Volcanics & Weathered Outcrops",
+          depthText: "0 to 50 meters (Outcrops at Surface)",
+          depthCategory: "⛏️ Surface Detecting & Shallow Pit",
+          prospectingMethod: "Coil Detector, Rock Loaming & Hand Trenching"
+        },
+        irgs: {
+          name: "Intrusion-Related (IRGS)",
+          wFault: 30, wMine: 20, wClay: 20, wGeochem: 30,
+          lblFault: "Granite Contact & Sheeted Veins",
+          lblMineProx: "Granite Contact Shaft Proximity",
+          lblClay: "Potassic Alteration Band",
+          lblGeochem: "Bi-Te-W-Au Pathfinder Halo",
+          pathfinders: ["Bismuth (Bi)", "Tellurium (Te)", "Tungsten (W)"],
+          hostRocks: "Granite Contacts & Hornfels Rims",
+          depthText: "10 to 150 meters (Sub-crop to Deep Regolith)",
+          depthCategory: "⛏️ Shallow Shafts & Small Pit",
+          prospectingMethod: "Soil Sampling & Shallow Shaft Digging"
+        }
+      };
+
+      let activeGoldType = 'all';
+
+      const map = L.map('map', { zoomControl: false }).setView([-34.3541, 146.6322], 12);
+
+      // Update live coordinate pill on move
+      function updateCoordPill() {
+        const c = map.getCenter();
+        const el = document.getElementById('coordLatLng');
+        if (el) el.innerText = `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
+      }
+      map.on('move', updateCoordPill);
+      updateCoordPill();
+
+      const basemapLayers = {
+        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 19,
+          attribution: 'Esri'
+        }),
+        topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+          maxZoom: 17,
+          attribution: 'OpenTopoMap'
+        }),
+        osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: 'OSM'
+        }),
+        dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          maxZoom: 19,
+          attribution: 'CARTO'
+        })
+      };
+
+      let currentBasemap = basemapLayers.topo;
+      currentBasemap.addTo(map);
+
+      function switchBasemap(typeKey) {
+        if (!basemapLayers[typeKey]) return;
+        if (currentBasemap) map.removeLayer(currentBasemap);
+        currentBasemap = basemapLayers[typeKey];
+        currentBasemap.addTo(map);
+
+        const labelMap = {
+          satellite: 'Esri Satellite Aerial',
+          topo: 'OpenTopo Elevation',
+          osm: 'Standard OSM Tracks',
+          dark: 'Dark Field Canvas'
+        };
+        document.getElementById('activeBasemapLabel').innerText = labelMap[typeKey];
+
+        document.querySelectorAll('#basemapSelector .option-card').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-basemap') === typeKey);
+        });
+      }
+
+      const layers = {
+        heatmap: L.layerGroup().addTo(map),
+        mines: L.layerGroup().addTo(map),
+        faults: L.layerGroup().addTo(map),
+        lidar: L.layerGroup(),
+        userLoc: L.layerGroup().addTo(map),
+        wash: L.layerGroup().addTo(map),
+        bareGround: L.layerGroup(),
+        personalFinds: L.layerGroup().addTo(map)
+      };
+
+      const lidarOverlay = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18, opacity: 0.85, className: 'lidar-tile', attribution: 'Esri'
+      });
+
+      const bareGroundOverlay = L.tileLayer.wms('https://ows.dea.ga.gov.au/', {
+        layers: 'ga_fc_percentile_annual',
+        format: 'image/png',
+        transparent: true,
+        version: '1.3.0',
+        attribution: 'DEA',
+        opacity: 0.75
+      });
+
+      let activeNodes = [];
+      let activeFaults = [];
+      let loadedMinesList = [];
+      let washSourcePoint = null;
+      let isPickingWashSource = false;
+      let isPickingPersonalFind = false;
+
+      function computeDistanceKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function renderAlluvialWashCorridors() {
+        layers.wash.clearLayers();
+        const strikeDeg = 320;
+        const strikeRad = (strikeDeg * Math.PI) / 180;
+        const cosB = Math.cos(strikeRad);
+        const sinB = Math.sin(strikeRad);
+        const drainageRad = ((strikeDeg + 70) * Math.PI) / 180;
+        const cosD = Math.cos(drainageRad);
+        const sinD = Math.sin(drainageRad);
+
+        if (loadedMinesList && loadedMinesList.length > 0) {
+          loadedMinesList.forEach((mine) => {
+            const fanCoords = [
+              [mine.lat, mine.lng],
+              [mine.lat + (cosD * 0.008) + (cosB * 0.003), mine.lng + (sinD * 0.008) + (sinB * 0.003)],
+              [mine.lat + (cosD * 0.015), mine.lng + (sinD * 0.015)]
+            ];
+            L.polygon(fanCoords, {
+              color: '#3498db',
+              weight: 1,
+              fillColor: '#3498db',
+              fillOpacity: 0.18,
+              dashArray: '4, 4'
+            })
+            .bindPopup(`<b>Alluvial Sheet-Wash Fan</b><br>Shedding from ${mine.name}`)
+            .addTo(layers.wash);
+          });
+        }
+      }
+
+      function renderUserDefinedWash(highLat, highLng) {
+        layers.wash.clearLayers();
+        L.marker([highLat, highLng], {
+          icon: L.divIcon({
+            html: `<div style="background:#e25555; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 8px rgba(0,0,0,0.8);"></div>`,
+            className: 'ridge-anchor-icon',
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
+          })
+        }).bindPopup('<b>Selected Ridge High-Point</b>').addTo(layers.wash);
+
+        const angles = [0, 45, 90, 135, 180, 225, 270, 315];
+        angles.forEach(deg => {
+          const rad = (deg * Math.PI) / 180;
+          const cosA = Math.cos(rad);
+          const sinA = Math.sin(rad);
+          const fanPolygon = [
+            [highLat, highLng],
+            [highLat + (cosA * 0.005) + (sinA * 0.002), highLng + (sinA * 0.005) - (cosA * 0.002)],
+            [highLat + (cosA * 0.010), highLng + (sinA * 0.010)],
+            [highLat + (cosA * 0.005) - (sinA * 0.002), highLng + (sinA * 0.005) + (cosA * 0.002)]
+          ];
+          L.polygon(fanPolygon, {
+            color: '#3498db',
+            weight: 1,
+            fillColor: '#2980b9',
+            fillOpacity: 0.16,
+            dashArray: '3, 3'
+          })
+          .bindPopup(`<b>Downslope Alluvial Corridor (${deg}°)</b>`)
+          .addTo(layers.wash);
+        });
+      }
+
+      function generateRegionalTargetNodes(centerLat, centerLng) {
+        activeNodes = [];
+        activeFaults = [];
+        const strikeRad = (320 * Math.PI) / 180;
+        const cosB = Math.cos(strikeRad);
+        const sinB = Math.sin(strikeRad);
+        activeFaults.push([
+          [centerLat - 0.15 * cosB, centerLng - 0.15 * sinB],
+          [centerLat + 0.15 * cosB, centerLng + 0.15 * sinB]
+        ]);
+      }
+
+      function matchesActiveGoldType(textBlock) {
+        if (!activeGoldType || activeGoldType === 'all') return true;
+        if (activeGoldType === 'placer') {
+          return ['placer', 'alluvial', 'wash', 'lead', 'surface'].some(k => textBlock.includes(k));
+        }
+        if (activeGoldType === 'alluvial') {
+          return ['alluvial', 'lead', 'gravel', 'stream'].some(k => textBlock.includes(k));
+        }
+        if (activeGoldType === 'orogenic') {
+          return ['orogenic', 'shear', 'reef', 'vein', 'shaft'].some(k => textBlock.includes(k));
+        }
+        if (activeGoldType === 'epithermal') {
+          return ['epithermal', 'silica', 'sulfidation'].some(k => textBlock.includes(k));
+        }
+        if (activeGoldType === 'irgs') {
+          return ['intrusion', 'granite', 'contact'].some(k => textBlock.includes(k));
+        }
+        return true;
+      }
+
+      function getViewportGoldPoints() {
+        const bounds = map.getBounds().pad(0.1);
+        const points = [];
+
+        KNOWN_GOLD_MINES.forEach(m => {
+          let lat = parseFloat(m.lat);
+          let lng = parseFloat(m.lng);
+          if (m.needsOffset) {
+            lat -= 0.821891;
+            lng += 1.349390;
+          }
+          if (isNaN(lat) || isNaN(lng) || !bounds.contains([lat, lng])) return;
+
+          const textBlock = `${m.name || ''} ${m.status || ''} ${m.description || ''}`.toLowerCase();
+          if (!matchesActiveGoldType(textBlock)) return;
+
+          const isPlacer = textBlock.includes('alluvial') || textBlock.includes('placer') || textBlock.includes('wash');
+          points.push({ lat, lng, baseWeight: isPlacer ? 0.9 : 0.75 });
+        });
+
+        if (Array.isArray(allStateMines) && allStateMines.length > 0) {
+          for (let i = 0; i < allStateMines.length; i++) {
+            const row = allStateMines[i];
+            const lat = parseFloat(row.LATGDA94);
+            const lng = parseFloat(row.LONGDA94);
+            if (isNaN(lat) || isNaN(lng) || !bounds.contains([lat, lng])) continue;
+
+            const textBlock = `${row.DEPOSIT_NAME || ''} ${row.OP_STATUS || ''} ${row.SUM_DESC || ''}`.toLowerCase();
+            if (!matchesActiveGoldType(textBlock)) continue;
+
+            const isActive = (row.OP_STATUS || '').toLowerCase().includes('operating');
+            points.push({ lat, lng, baseWeight: isActive ? 1.0 : 0.65 });
+          }
+        }
+
+        personalFinds.forEach(f => {
+          if (isNaN(f.lat) || isNaN(f.lng) || !bounds.contains([f.lat, f.lng])) return;
+          const textBlock = `${f.title || ''} ${f.category || ''} ${f.notes || ''}`.toLowerCase();
+          if (!matchesActiveGoldType(textBlock)) return;
+          points.push({ lat: f.lat, lng: f.lng, baseWeight: 1.05, isPersonal: true });
+        });
+
+        return points;
+      }
+
+      function runProspectivityModel() {
+        const wFault = parseInt(document.getElementById('wFault').value, 10) || 25;
+        const wMine = parseInt(document.getElementById('wMine').value, 10) || 35;
+        const wClay = parseInt(document.getElementById('wClay').value, 10) || 20;
+        const wGeochem = parseInt(document.getElementById('wGeochem').value, 10) || 20;
+        const weightFactor = Math.max(0.2, (wFault + wMine + wClay + wGeochem) / 100);
+
+        layers.heatmap.clearLayers();
+
+        const viewportPoints = getViewportGoldPoints();
+        const heatPoints = [];
+        let highTargetCount = 0;
+
+        viewportPoints.forEach(pt => {
+          let nearbyScore = 0;
+          for (let j = 0; j < viewportPoints.length; j++) {
+            if (computeDistanceKm(pt.lat, pt.lng, viewportPoints[j].lat, viewportPoints[j].lng) <= 2.0) {
+              nearbyScore += viewportPoints[j].isPersonal ? 1.6 : 1.0;
+            }
+          }
+
+          const personalBonus = pt.isPersonal ? 0.12 : 0;
+          const clusterBoost = Math.min(0.45, Math.max(0, nearbyScore - 1) * 0.08);
+          const intensity = Math.min(1.0, (pt.baseWeight * 0.65 + clusterBoost + personalBonus) * weightFactor);
+
+          if (intensity >= 0.75) highTargetCount++;
+          heatPoints.push([pt.lat, pt.lng, intensity]);
+
+          if (pt.isPersonal && nearbyScore >= 2) {
+            heatPoints.push([pt.lat + 0.0004, pt.lng - 0.0004, Math.min(1.0, intensity * 0.95)]);
+            heatPoints.push([pt.lat - 0.0004, pt.lng + 0.0004, Math.min(1.0, intensity * 0.95)]);
+          }
+        });
+
+        if (typeof L.heatLayer === 'function' && heatPoints.length > 0) {
+          const heatLayer = L.heatLayer(heatPoints, {
+            radius: 36,
+            blur: 22,
+            maxZoom: 17,
+            max: 1.0,
+            minOpacity: 0.32,
+            gradient: { 0.3: '#3498db', 0.55: '#f1c40f', 0.75: '#2ecc71', 0.95: '#27ab83' }
+          });
+          layers.heatmap.addLayer(heatLayer);
+          heatLayer.redraw();
+        }
+
+        document.getElementById('statTargets').innerText = highTargetCount;
+        hideLoading();
+      }
+
+      function renderFaults() {
+        layers.faults.clearLayers();
+        const profile = GOLD_PROFILES[activeGoldType] || GOLD_PROFILES.all;
+        activeFaults.forEach(coords => {
+          L.polyline(coords, {
+            color: '#f0b429',
+            weight: 2.5,
+            dashArray: '6, 8',
+            opacity: 0.85
+          })
+          .bindPopup(`<b>Structural Fault Trend</b><br>${profile.lblFault}`)
+          .addTo(layers.faults);
+        });
+      }
+
+      function inspectMineRecord(m, autoOpenSheet = false) {
+        const inspector = document.getElementById('inspectorContent');
+        const isPlacer = m.status && m.status.toLowerCase().includes('placer');
+        const fieldAdvice = isPlacer
+          ? '🎯 <b>Weekend Play:</b> Alluvial/creek site. Pan or highbank inside creek bends, behind boulders, and down to clay/bedrock.'
+          : '⛏️ <b>Weekend Play:</b> Hard-rock shaft. Stay out of shafts—detect mullock heaps for quartz floaters and check gullies draining downhill.';
+
+        inspector.innerHTML = `
+          <div style="font-weight:800; color:var(--accent-gold); font-size:0.95rem; margin-bottom:6px;">${m.name}</div>
+          <div class="inspector-row"><span>Site Type</span><span style="color:#f0b429;">${m.status || 'Historic Working'}</span></div>
+          <div class="inspector-row"><span>Commodity</span><span style="color:#3be2af;">${m.commodity || 'Gold (Au)'}</span></div>
+          <div style="margin-top:10px; font-size:0.8rem; line-height:1.45; background:rgba(240,180,41,0.1); padding:10px; border-radius:8px; border:1px solid rgba(240,180,41,0.3);">
+            ${fieldAdvice}
+          </div>
+          <div style="margin-top:8px; font-size:0.75rem; color:var(--text-muted); line-height:1.4; background:rgba(0,0,0,0.3); padding:8px; border-radius:8px;">
+            <b>Geology:</b> ${m.description || 'Historic local occurrence.'}
+          </div>
+        `;
+
+        if (autoOpenSheet) {
+          openSheetTab('inspect');
+        }
+      }
+
+      function renderMinesToMap(minesArray) {
+        layers.mines.clearLayers();
+        let addedCount = 0;
+        const maxDisplay = 1500;
+        const viewBounds = map.getBounds().pad(0.4);
+
+        const sortedMines = [...minesArray].sort((a, b) => {
+          const aIn = viewBounds.contains([parseFloat(a.LATGDA94), parseFloat(a.LONGDA94)]) ? 0 : 1;
+          const bIn = viewBounds.contains([parseFloat(b.LATGDA94), parseFloat(b.LONGDA94)]) ? 0 : 1;
+          return aIn - bIn;
+        });
+
+        sortedMines.forEach(mine => {
+          if (addedCount >= maxDisplay) return;
+          const lat = parseFloat(mine.LATGDA94);
+          const lng = parseFloat(mine.LONGDA94);
+          if (isNaN(lat) || isNaN(lng)) return;
+
+          const depositName = mine.DEPOSIT_NAME && mine.DEPOSIT_NAME.trim() !== '' ? mine.DEPOSIT_NAME : 'Unnamed Gold Occurrence';
+          const status = mine.OP_STATUS || 'Unknown Status';
+          const desc = mine.SUM_DESC || '';
+          const textBlock = `${depositName} ${status} ${desc}`.toLowerCase();
+          if (!matchesActiveGoldType(textBlock)) return;
+
+          let markerColor = '#e25555';
+          const statusLower = status.toLowerCase();
+          if (statusLower.includes('operating') || statusLower.includes('active')) markerColor = '#27ab83';
+          else if (statusLower.includes('never worked') || statusLower.includes('occurrence')) markerColor = '#f1c40f';
+
+          const circleMarker = L.circleMarker([lat, lng], {
+            radius: 6, // Larger tap target for mobile fingers
+            fillColor: markerColor,
+            color: '#fff',
+            weight: 1,
+            fillOpacity: 0.8
+          });
+
+          circleMarker.on('click', () => {
+            inspectMineRecord({
+              name: depositName,
+              status: `🏛️ State Register (${status})`,
+              commodity: 'Gold (Au)',
+              description: desc
+            }, true);
+          });
+
+          layers.mines.addLayer(circleMarker);
+          addedCount++;
+        });
+
+        renderCuratedMines();
+      }
+
+      function renderCuratedMines() {
+        let activeCount = 0;
+        let historicCount = 0;
+        loadedMinesList = [];
+        const center = map.getCenter();
+
+        KNOWN_GOLD_MINES.forEach(m => {
+          let lat = parseFloat(m.lat);
+          let lng = parseFloat(m.lng);
+          if (m.needsOffset) {
+            lat -= 0.821891;
+            lng += 1.349390;
+          }
+
+          const mineText = `${m.name} ${m.status} ${m.description}`.toLowerCase();
+          if (!matchesActiveGoldType(mineText)) return;
+
+          const distDeg = Math.hypot(lat - center.lat, lng - center.lng);
+          if (distDeg < 1.5) {
+            const mineType = m.type || 'historic';
+            loadedMinesList.push({ lat, lng, name: m.name, type: mineType });
+            if (mineType === 'active') activeCount++;
+            else historicCount++;
+          }
+
+          const isPlacer = mineText.includes('alluvial') || mineText.includes('placer') || mineText.includes('surface');
+          const markerColor = m.type === 'active' ? '#ff4757' : (isPlacer ? '#38bdf8' : '#f0b429');
+
+          const marker = L.circleMarker([lat, lng], {
+            radius: 8, // Easy thumb tap radius
+            fillColor: markerColor,
+            color: '#121216',
+            weight: 2,
+            fillOpacity: 0.92
+          });
+
+          marker.on('click', () => {
+            inspectMineRecord({
+              name: m.name,
+              status: m.status || 'Historic Record',
+              commodity: m.commodity || 'Gold (Au)',
+              description: m.description
+            }, true);
+          });
+
+          layers.mines.addLayer(marker);
+        });
+
+        document.getElementById('statMines').innerText = activeCount;
+        document.getElementById('statRuins').innerText = historicCount;
+      }
+
+      function setGoldSystem(goldKey) {
+        activeGoldType = goldKey;
+        const prof = GOLD_PROFILES[goldKey] || GOLD_PROFILES.all;
+        document.getElementById('activeDepositModel').innerText = prof.name;
+
+        document.getElementById('lblFault').innerText = prof.lblFault;
+        document.getElementById('lblMineProx').innerText = prof.lblMineProx;
+        document.getElementById('lblClay').innerText = prof.lblClay;
+        document.getElementById('lblGeochem').innerText = prof.lblGeochem;
+
+        document.getElementById('wFault').value = prof.wFault;
+        document.getElementById('wFaultVal').innerText = prof.wFault + '%';
+        document.getElementById('wMine').value = prof.wMine;
+        document.getElementById('wMineVal').innerText = prof.wMine + '%';
+        document.getElementById('wClay').value = prof.wClay;
+        document.getElementById('wClayVal').innerText = prof.wClay + '%';
+        document.getElementById('wGeochem').value = prof.wGeochem;
+        document.getElementById('wGeochemVal').innerText = prof.wGeochem + '%';
+
+        document.querySelectorAll('.gold-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-goldtype') === goldKey);
+        });
+
+        renderFaults();
+        if (allStateMines.length > 0) renderMinesToMap(allStateMines);
+        else {
+          layers.mines.clearLayers();
+          renderCuratedMines();
+        }
+        runProspectivityModel();
+      }
+
+      async function jumpToLocation(query, targetLat, targetLng) {
+        if (targetLat !== undefined && targetLng !== undefined) {
+          map.setView([targetLat, targetLng], 13);
+          updateMapRegion(targetLat, targetLng);
+          return;
+        }
+
+        showLoading(`Searching "${query}"...`);
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`);
+          const data = await res.json();
+          if (data && data.length > 0) {
+            const lat = parseFloat(data[0].lat);
+            const lng = parseFloat(data[0].lon);
+            map.setView([lat, lng], 13);
+            updateMapRegion(lat, lng);
+            showToast(`Centered on ${data[0].display_name.split(',')[0]}`, 'success');
+          } else {
+            hideLoading();
+            showToast('Location not found', 'error');
+          }
+        } catch (err) {
+          hideLoading();
+          showToast('Offline or search busy', 'error');
+        }
+      }
+
+      function updateMapRegion(lat, lng) {
+        if (allStateMines.length > 0) renderMinesToMap(allStateMines);
+        else {
+          layers.mines.clearLayers();
+          renderCuratedMines();
+        }
+        generateRegionalTargetNodes(lat, lng);
+        if (washSourcePoint) renderUserDefinedWash(washSourcePoint.lat, washSourcePoint.lng);
+        else renderAlluvialWashCorridors();
+        renderFaults();
+        runProspectivityModel();
+      }
+
+      // Basemap & Layer Toggles
+      document.querySelectorAll('#basemapSelector .option-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchBasemap(btn.getAttribute('data-basemap'));
+        });
+      });
+
+      document.querySelectorAll('#layerToggles .option-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          btn.classList.toggle('active');
+          const key = btn.getAttribute('data-layer');
+          const isActive = btn.classList.contains('active');
+          if (key === 'lidar') {
+            if (isActive) lidarOverlay.addTo(map);
+            else map.removeLayer(lidarOverlay);
+          } else if (key === 'bareGround') {
+            if (isActive) bareGroundOverlay.addTo(map);
+            else map.removeLayer(bareGroundOverlay);
+          } else if (layers[key]) {
+            if (isActive) layers[key].addTo(map);
+            else map.removeLayer(layers[key]);
+          }
+        });
+      });
+
+      document.getElementById('lidarOpacity').addEventListener('input', (e) => {
+        document.getElementById('lidarOpacityVal').innerText = e.target.value + '%';
+        lidarOverlay.setOpacity(e.target.value / 100);
+      });
+
+      ['wFault', 'wMine', 'wClay', 'wGeochem'].forEach(id => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          document.getElementById(id + 'Val').innerText = e.target.value + '%';
+        });
+      });
+
+      document.getElementById('recalculateBtn').addEventListener('click', () => {
+        runProspectivityModel();
+        openSheetTab('map');
+        showToast('Heatmap updated', 'success');
+      });
+
+      document.querySelectorAll('.gold-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setGoldSystem(btn.getAttribute('data-goldtype'));
+        });
+      });
+
+      // Quick Jumps
+      document.getElementById('jumpArdlethan').addEventListener('click', () => {
+        document.getElementById('searchQuery').value = 'Ardlethan, NSW';
+        jumpToLocation('Ardlethan, NSW', -34.3541, 146.6322);
+      });
+      document.getElementById('jumpBeechworth').addEventListener('click', () => {
+        document.getElementById('searchQuery').value = 'Beechworth, VIC';
+        setGoldSystem('alluvial');
+        jumpToLocation('Beechworth, VIC', -36.3541, 146.6322);
+      });
+      document.getElementById('jumpAdelong').addEventListener('click', () => {
+        document.getElementById('searchQuery').value = 'Adelong Goldfield, NSW';
+        setGoldSystem('orogenic');
+        jumpToLocation('Adelong Goldfield, NSW', -35.302, 148.065);
+      });
+      document.getElementById('jumpBendigo').addEventListener('click', () => {
+        document.getElementById('searchQuery').value = 'Bendigo, VIC';
+        setGoldSystem('orogenic');
+        jumpToLocation('Bendigo, VIC', -36.7645, 144.2721);
+      });
+      document.getElementById('jumpHillEnd').addEventListener('click', () => {
+        document.getElementById('searchQuery').value = 'Hill End, NSW';
+        setGoldSystem('orogenic');
+        jumpToLocation('Hill End, NSW', -33.0361, 149.4140);
+      });
+      document.getElementById('jumpKalgoorlie').addEventListener('click', () => {
+        document.getElementById('searchQuery').value = 'Kalgoorlie, WA';
+        setGoldSystem('orogenic');
+        jumpToLocation('Kalgoorlie, WA', -30.7741, 121.5032);
+      });
+      document.getElementById('jumpCharters').addEventListener('click', () => {
+        document.getElementById('searchQuery').value = 'Charters Towers, QLD';
+        setGoldSystem('irgs');
+        jumpToLocation('Charters Towers, QLD', -20.0762, 146.2625);
+      });
+
+      document.getElementById('searchBtn').addEventListener('click', () => {
+        const q = document.getElementById('searchQuery').value.trim();
+        if (q) jumpToLocation(q);
+      });
+      document.getElementById('searchQuery').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          const q = e.target.value.trim();
+          if (q) jumpToLocation(q);
+        }
+      });
+
+      // GPS Lock & User Location Marker
+      let userGpsMarker = null;
+      document.getElementById('gpsBtn').addEventListener('click', () => {
+        showLoading('Acquiring GPS...');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            map.setView([lat, lng], 15);
+            if (userGpsMarker) layers.userLoc.removeLayer(userGpsMarker);
+            userGpsMarker = L.circleMarker([lat, lng], {
+              radius: 8,
+              fillColor: '#38bdf8',
+              color: '#ffffff',
+              weight: 2.5,
+              fillOpacity: 1
+            }).bindPopup('<b>Your Live GPS Position</b>').addTo(layers.userLoc);
+            updateMapRegion(lat, lng);
+            showToast(`GPS Lock (±${Math.round(pos.coords.accuracy)}m)`, 'success');
+          },
+          () => {
+            hideLoading();
+            showToast('GPS unavailable or permission denied', 'error');
+          },
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      });
+
+      // Ridge Wash Mode Toggle (Synced between FAB and map click)
+      function setWashPickingState(active) {
+        isPickingWashSource = active;
+        if (active) setPinPickingState(false);
+        const fab = document.getElementById('quickWashFab');
+        if (active) {
+          fab.classList.add('picking');
+          fab.innerText = '👉 Tap Ridge High-Point...';
+          openSheetTab('map');
+          showToast('Tap the highest ridge point on the map', 'info');
+        } else {
+          fab.classList.remove('picking');
+          fab.innerText = '🌊 Ridge Wash';
+        }
+      }
+
+      document.getElementById('quickWashFab').addEventListener('click', () => {
+        setWashPickingState(!isPickingWashSource);
+      });
+
+      // ==========================================
+      // PERSONAL FINDS (localStorage + Mobile UI)
+      // ==========================================
+      const PERSONAL_FINDS_KEY = 'terrapulse_au_personal_finds_v1';
+      let personalFinds = [];
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function updatePersonalFindCount() {
+        const countStr = String(personalFinds.length);
+        const el = document.getElementById('personalFindCount');
+        const badge = document.getElementById('navFindBadge');
+        if (el) el.innerText = countStr;
+        if (badge) badge.innerText = countStr;
+      }
+
+      function loadPersonalFinds() {
+        try {
+          const raw = localStorage.getItem(PERSONAL_FINDS_KEY);
+          personalFinds = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(personalFinds)) personalFinds = [];
+        } catch (e) {
+          personalFinds = [];
+        }
+        updatePersonalFindCount();
+      }
+
+      function savePersonalFinds() {
+        try {
+          localStorage.setItem(PERSONAL_FINDS_KEY, JSON.stringify(personalFinds));
+        } catch (e) {
+          showToast('Storage full or blocked', 'error');
+        }
+        updatePersonalFindCount();
+      }
+
+      function createPersonalFindIcon() {
+        return L.divIcon({
+          html: `
+            <div style="
+              width: 24px; height: 24px;
+              transform: rotate(45deg);
+              background: #00e5ff;
+              border: 2.5px solid #f0b429;
+              box-shadow: 0 0 12px rgba(0, 229, 255, 0.9);
+              display: flex; align-items: center; justify-content: center;
+            ">
+              <span style="transform: rotate(-45deg); font-size: 12px; line-height: 1; color: #121216; font-weight: 900;">★</span>
+            </div>
+          `,
+          className: 'personal-find-pin',
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+      }
+
+      function renderPersonalFinds() {
+        layers.personalFinds.clearLayers();
+        const icon = createPersonalFindIcon();
+        const listEl = document.getElementById('personalFindsList');
+        if (listEl) listEl.innerHTML = '';
+
+        personalFinds.forEach(find => {
+          const marker = L.marker([find.lat, find.lng], { icon, zIndexOffset: 700 });
+          marker.on('click', () => {
+            inspectMineRecord({
+              name: `★ ${find.title}`,
+              status: `Personal Find (${find.category})`,
+              commodity: 'Gold (Au) — Personal Field Log',
+              description: `${find.notes || 'Personal field occurrence.'} Logged ${new Date(find.createdAt).toLocaleDateString()} at ${find.lat.toFixed(5)}, ${find.lng.toFixed(5)}.`
+            }, true);
+          });
+          layers.personalFinds.addLayer(marker);
+
+          if (listEl) {
+            const row = document.createElement('div');
+            row.className = 'find-item';
+            row.innerHTML = `
+              <div style="min-width:0; flex:1;" onclick="zoomToPersonalFind('${find.id}')">
+                <div style="font-weight:700; color:#38bdf8; font-size:0.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">★ ${escapeHtml(find.title)}</div>
+                <div style="font-size:0.7rem; color:#9aa0b0;">${escapeHtml(find.category)} • ${find.lat.toFixed(4)}, ${find.lng.toFixed(4)}</div>
+              </div>
+              <button onclick="deletePersonalFind('${find.id}')" style="background:rgba(226,85,85,0.2); border:1px solid rgba(226,85,85,0.5); color:#ff8787; border-radius:8px; padding:6px 10px; font-size:0.75rem; font-weight:700; cursor:pointer;">Del</button>
+            `;
+            listEl.appendChild(row);
+          }
+        });
+
+        if (listEl && personalFinds.length === 0) {
+          listEl.innerHTML = '<div style="font-size:0.78rem; color:#9aa0b0; text-align:center; padding:12px;">No personal finds logged yet. Tap "Tap Map to Log Find" or "Log at My GPS".</div>';
+        }
+      }
+
+      window.zoomToPersonalFind = function(id) {
+        const f = personalFinds.find(item => item.id === id);
+        if (!f) return;
+        map.setView([f.lat, f.lng], 16);
+        openSheetTab('map');
+      };
+
+      window.deletePersonalFind = function(id) {
+        personalFinds = personalFinds.filter(f => f.id !== id);
+        savePersonalFinds();
+        renderPersonalFinds();
+        runProspectivityModel();
+        showToast('Personal find removed', 'info');
+      };
+
+      function addPersonalFind(lat, lng) {
+        const titleInput = document.getElementById('findTitleInput');
+        const notesInput = document.getElementById('findNotesInput');
+        const typeSelect = document.getElementById('findTypeSelect');
+
+        const title = (titleInput && titleInput.value.trim()) || `Personal Find #${personalFinds.length + 1}`;
+        const notes = notesInput ? notesInput.value.trim() : '';
+        const category = typeSelect ? typeSelect.value : 'placer';
+
+        personalFinds.push({
+          id: 'pf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title,
+          category,
+          notes,
+          lat: Number(lat),
+          lng: Number(lng),
+          createdAt: Date.now()
+        });
+
+        savePersonalFinds();
+        renderPersonalFinds();
+        runProspectivityModel();
+
+        if (titleInput) titleInput.value = '';
+        if (notesInput) notesInput.value = '';
+        showToast(`Saved: ${title}`, 'success');
+      }
+
+      function setPinPickingState(active) {
+        isPickingPersonalFind = active;
+        if (active) setWashPickingState(false);
+
+        const sheetBtn = document.getElementById('pinPersonalFindBtn');
+        const fabBtn = document.getElementById('quickPinFab');
+
+        if (active) {
+          if (sheetBtn) {
+            sheetBtn.style.background = '#27ab83';
+            sheetBtn.style.color = '#ffffff';
+            sheetBtn.innerText = '👉 Tap Anywhere on Map...';
+          }
+          if (fabBtn) {
+            fabBtn.classList.add('picking');
+            fabBtn.innerText = '👉 Tap Map to Drop Pin...';
+          }
+          map.getContainer().style.cursor = 'crosshair';
+          openSheetTab('map');
+          showToast('Tap anywhere on the map to drop your find pin', 'info');
+        } else {
+          if (sheetBtn) {
+            sheetBtn.style.background = '#38bdf8';
+            sheetBtn.style.color = '#09111a';
+            sheetBtn.innerText = '📌 Tap Map to Log Find';
+          }
+          if (fabBtn) {
+            fabBtn.classList.remove('picking');
+            fabBtn.innerText = '📌 Tap Map to Log Find';
+          }
+          map.getContainer().style.cursor = '';
+        }
+      }
+
+      document.getElementById('pinPersonalFindBtn').addEventListener('click', () => {
+        setPinPickingState(!isPickingPersonalFind);
+      });
+
+      document.getElementById('quickPinFab').addEventListener('click', () => {
+        setPinPickingState(!isPickingPersonalFind);
+      });
+
+      document.getElementById('quickAddFindBtn').addEventListener('click', () => {
+        const c = map.getCenter();
+        addPersonalFind(c.lat, c.lng);
+      });
+
+      document.getElementById('logAtGpsBtn').addEventListener('click', () => {
+        showLoading('Getting GPS fix...');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            hideLoading();
+            map.setView([pos.coords.latitude, pos.coords.longitude], 16);
+            addPersonalFind(pos.coords.latitude, pos.coords.longitude);
+          },
+          () => {
+            hideLoading();
+            showToast('GPS fix unavailable', 'error');
+          },
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      });
+
+      document.getElementById('exportFindsBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(personalFinds, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `terrapulse-personal-finds-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('clearFindsBtn').addEventListener('click', () => {
+        if (!personalFinds.length) return;
+        personalFinds = [];
+        savePersonalFinds();
+        renderPersonalFinds();
+        runProspectivityModel();
+        showToast('Cleared all personal finds', 'info');
+      });
+
+      // Unified Map Click Handler for Personal Finds & Ridge Wash
+      map.on('click', (e) => {
+        if (isPickingPersonalFind) {
+          setPinPickingState(false);
+          addPersonalFind(e.latlng.lat, e.latlng.lng);
+          return;
+        }
+        if (isPickingWashSource) {
+          washSourcePoint = e.latlng;
+          setWashPickingState(false);
+          switchBasemap('topo');
+          renderUserDefinedWash(washSourcePoint.lat, washSourcePoint.lng);
+          showToast('Alluvial wash anchored to ridge high-point', 'success');
+        }
+      });
+
+      // Startup Sequence
+      switchBasemap('topo');
+      setGoldSystem('all');
+      loadPersonalFinds();
+      renderPersonalFinds();
+      loadMasterMiningCSVs();
+
+      map.on('moveend zoomend', () => {
+        if (allStateMines.length > 0) renderMinesToMap(allStateMines);
+        runProspectivityModel();
+      });
+
+      updateMapRegion(-34.3541, 146.6322);
+      inspectMineRecord(KNOWN_GOLD_MINES[0], false);
+    }
+  </script>
+</body>
+</html>
