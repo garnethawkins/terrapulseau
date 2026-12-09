@@ -228,6 +228,24 @@
       animation: pulseGlow 1.5s infinite;
     }
 
+    .fab-btn.tracking {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #93c5fd;
+    }
+
+    .gps-stats-line {
+      font-family: monospace;
+      font-size: 0.68rem;
+      color: #38bdf8;
+      margin-top: 2px;
+      display: none;
+    }
+
+    .gps-stats-line.active {
+      display: block;
+    }
+
     @keyframes pulseGlow {
       0%, 100% { box-shadow: 0 0 0 0 rgba(39, 171, 131, 0.6); }
       50% { box-shadow: 0 0 0 10px rgba(39, 171, 131, 0); }
@@ -713,11 +731,15 @@
   <!-- Live Coordinate Readout -->
   <div class="coord-pill" id="coordPill">
     <strong id="coordLatLng">-34.3540, 146.9000</strong>
+    <div class="gps-stats-line" id="gpsStatsLine">±0m • 0.00 km</div>
     <span id="offlineStatus">Online • Ready</span>
   </div>
 
   <!-- Thumb-Friendly Map FABs -->
   <div class="map-fabs">
+    <button class="fab-btn" id="liveGpsFab" title="Start or stop continuous live GPS & trail">
+      🛰️ Live GPS
+    </button>
     <button class="fab-btn" id="quickWashFab" title="Tap ridge high-point to project alluvial wash">
       🌊 Ridge Wash
     </button>
@@ -798,6 +820,13 @@
           <label><span>LiDAR Hillshade Opacity</span><span class="val" id="lidarOpacityVal">85%</span></label>
           <input type="range" id="lidarOpacity" min="20" max="100" value="85">
         </div>
+
+        <div class="section-label">Live GPS & Breadcrumb Trail</div>
+        <div class="grid-2">
+          <button class="btn-full secondary" id="toggleFollowBtn">🎯 Auto-Follow: ON</button>
+          <button class="btn-full secondary" id="clearTrailBtn">🧹 Clear Trail</button>
+        </div>
+        <button class="btn-full secondary" id="keepAwakeBtn">☀️ Screen Wake Lock: OFF</button>
       </div>
 
       <!-- TAB 3: DEPOSIT MODEL & WEIGHTS -->
@@ -2939,7 +2968,8 @@
         userLoc: L.layerGroup().addTo(map),
         wash: L.layerGroup().addTo(map),
         bareGround: L.layerGroup(),
-        personalFinds: L.layerGroup().addTo(map)
+        personalFinds: L.layerGroup().addTo(map),
+        gpsTrack: L.layerGroup().addTo(map)
       };
 
       const lidarOverlay = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
@@ -3476,24 +3506,145 @@
         }
       });
 
-      // GPS Lock & User Location Marker
+      // ==========================================
+      // CONTINUOUS LIVE GPS, ACCURACY RING & TRAIL
+      // ==========================================
       let userGpsMarker = null;
+      let userAccuracyCircle = null;
+      let breadcrumbPolyline = null;
+      let breadcrumbCoords = [];
+      let totalWalkedKm = 0;
+      let gpsWatchId = null;
+      let isLiveTracking = false;
+      let autoFollowGps = true;
+      let wakeLockSentinel = null;
+
+      function updateBreadcrumbPolyline() {
+        if (!breadcrumbPolyline) {
+          breadcrumbPolyline = L.polyline(breadcrumbCoords, {
+            color: '#38bdf8',
+            weight: 4,
+            opacity: 0.9,
+            dashArray: '6, 5'
+          }).addTo(layers.gpsTrack);
+        } else {
+          breadcrumbPolyline.setLatLngs(breadcrumbCoords);
+        }
+      }
+
+      function applyGpsPosition(pos, recenterIfFollow = true) {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const acc = Math.round(pos.coords.accuracy || 0);
+        const altStr = typeof pos.coords.altitude === 'number' && !isNaN(pos.coords.altitude)
+          ? ` • ${Math.round(pos.coords.altitude)}m elev`
+          : '';
+
+        if (!userGpsMarker) {
+          userGpsMarker = L.circleMarker([lat, lng], {
+            radius: 9,
+            fillColor: '#38bdf8',
+            color: '#ffffff',
+            weight: 3,
+            fillOpacity: 1,
+            zIndexOffset: 800
+          }).bindPopup('<b>Live GPS Position</b>').addTo(layers.userLoc);
+        } else {
+          userGpsMarker.setLatLng([lat, lng]);
+        }
+
+        if (!userAccuracyCircle) {
+          userAccuracyCircle = L.circle([lat, lng], {
+            radius: Math.max(acc, 3),
+            color: '#38bdf8',
+            weight: 1.5,
+            fillColor: '#38bdf8',
+            fillOpacity: 0.14
+          }).addTo(layers.userLoc);
+        } else {
+          userAccuracyCircle.setLatLng([lat, lng]);
+          userAccuracyCircle.setRadius(Math.max(acc, 3));
+        }
+
+        if (isLiveTracking) {
+          const prev = breadcrumbCoords[breadcrumbCoords.length - 1];
+          const movedEnough = !prev || computeDistanceKm(prev[0], prev[1], lat, lng) >= 0.002; // >= 2m
+          if (movedEnough) {
+            if (prev) {
+              totalWalkedKm += computeDistanceKm(prev[0], prev[1], lat, lng);
+            }
+            breadcrumbCoords.push([lat, lng]);
+            updateBreadcrumbPolyline();
+          }
+        }
+
+        const statsEl = document.getElementById('gpsStatsLine');
+        if (statsEl) {
+          statsEl.classList.add('active');
+          statsEl.innerText = `±${acc}m • ${totalWalkedKm.toFixed(2)} km${altStr}`;
+        }
+
+        if (recenterIfFollow && autoFollowGps) {
+          map.setView([lat, lng], Math.max(map.getZoom(), 15), { animate: true });
+        }
+      }
+
+      function setLiveTrackingState(enable) {
+        if (!('geolocation' in navigator)) {
+          showToast('Geolocation not supported on this device', 'error');
+          return;
+        }
+
+        const fab = document.getElementById('liveGpsFab');
+        const statsEl = document.getElementById('gpsStatsLine');
+
+        if (enable) {
+          isLiveTracking = true;
+          autoFollowGps = true;
+          const followBtn = document.getElementById('toggleFollowBtn');
+          if (followBtn) followBtn.innerText = '🎯 Auto-Follow: ON';
+          if (fab) {
+            fab.classList.add('tracking');
+            fab.innerText = '📡 Tracking ON';
+          }
+          if (statsEl) statsEl.classList.add('active');
+
+          if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+          gpsWatchId = navigator.geolocation.watchPosition(
+            (pos) => {
+              hideLoading();
+              applyGpsPosition(pos, true);
+            },
+            (err) => {
+              hideLoading();
+              showToast(`GPS signal issue: ${err.message || 'check permissions'}`, 'error');
+            },
+            { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 }
+          );
+          showToast('Live GPS & breadcrumb trail started', 'success');
+        } else {
+          isLiveTracking = false;
+          if (gpsWatchId !== null) {
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+          }
+          if (fab) {
+            fab.classList.remove('tracking');
+            fab.innerText = '🛰️ Live GPS';
+          }
+          showToast('Live GPS paused', 'info');
+        }
+      }
+
+      // Top bar one-shot GPS button: locks current position & centers map
       document.getElementById('gpsBtn').addEventListener('click', () => {
-        showLoading('Acquiring GPS...');
+        showLoading('Acquiring GPS fix...');
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            const lat = pos.coords.latitude;
-            const lng = pos.coords.longitude;
-            map.setView([lat, lng], 15);
-            if (userGpsMarker) layers.userLoc.removeLayer(userGpsMarker);
-            userGpsMarker = L.circleMarker([lat, lng], {
-              radius: 8,
-              fillColor: '#38bdf8',
-              color: '#ffffff',
-              weight: 2.5,
-              fillOpacity: 1
-            }).bindPopup('<b>Your Live GPS Position</b>').addTo(layers.userLoc);
-            updateMapRegion(lat, lng);
+            hideLoading();
+            map.setView([pos.coords.latitude, pos.coords.longitude], 15);
+            applyGpsPosition(pos, false);
+            updateMapRegion(pos.coords.latitude, pos.coords.longitude);
             showToast(`GPS Lock (±${Math.round(pos.coords.accuracy)}m)`, 'success');
           },
           () => {
@@ -3502,6 +3653,63 @@
           },
           { enableHighAccuracy: true, timeout: 8000 }
         );
+      });
+
+      // Floating Live GPS button: toggles continuous tracking & breadcrumb trail
+      document.getElementById('liveGpsFab').addEventListener('click', () => {
+        setLiveTrackingState(!isLiveTracking);
+      });
+
+      // Release auto-follow if user manually drags the map while tracking
+      map.on('dragstart', () => {
+        if (isLiveTracking && autoFollowGps) {
+          autoFollowGps = false;
+          const followBtn = document.getElementById('toggleFollowBtn');
+          if (followBtn) followBtn.innerText = '🎯 Auto-Follow: OFF';
+        }
+      });
+
+      document.getElementById('toggleFollowBtn').addEventListener('click', (e) => {
+        autoFollowGps = !autoFollowGps;
+        e.currentTarget.innerText = `🎯 Auto-Follow: ${autoFollowGps ? 'ON' : 'OFF'}`;
+        if (autoFollowGps && userGpsMarker) {
+          map.setView(userGpsMarker.getLatLng(), Math.max(map.getZoom(), 15));
+        }
+      });
+
+      document.getElementById('clearTrailBtn').addEventListener('click', () => {
+        breadcrumbCoords = [];
+        totalWalkedKm = 0;
+        if (breadcrumbPolyline) breadcrumbPolyline.setLatLngs([]);
+        const statsEl = document.getElementById('gpsStatsLine');
+        if (statsEl && userAccuracyCircle) {
+          statsEl.innerText = `±${Math.round(userAccuracyCircle.getRadius())}m • 0.00 km`;
+        }
+        showToast('Breadcrumb trail cleared', 'info');
+      });
+
+      document.getElementById('keepAwakeBtn').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        try {
+          if (!wakeLockSentinel && 'wakeLock' in navigator) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            btn.innerText = '☀️ Screen Wake Lock: ON';
+            showToast('Screen kept awake while in the field', 'success');
+            wakeLockSentinel.addEventListener('release', () => {
+              wakeLockSentinel = null;
+              btn.innerText = '☀️ Screen Wake Lock: OFF';
+            });
+          } else if (wakeLockSentinel) {
+            await wakeLockSentinel.release();
+            wakeLockSentinel = null;
+            btn.innerText = '☀️ Screen Wake Lock: OFF';
+            showToast('Screen wake lock released', 'info');
+          } else {
+            showToast('Wake Lock not supported in this browser', 'info');
+          }
+        } catch (err) {
+          showToast('Could not toggle screen wake lock', 'error');
+        }
       });
 
       // Ridge Wash Mode Toggle (Synced between FAB and map click)
@@ -3719,6 +3927,7 @@
           (pos) => {
             hideLoading();
             map.setView([pos.coords.latitude, pos.coords.longitude], 16);
+            applyGpsPosition(pos, false);
             addPersonalFind(pos.coords.latitude, pos.coords.longitude);
           },
           () => {
