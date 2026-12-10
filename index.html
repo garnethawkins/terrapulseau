@@ -3985,7 +3985,21 @@
         runProspectivityModel();
       });
 
-      applyGpsPosition(pos, recenterIfFollow = true);
+      showLoading('Acquiring GPS fix...');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            hideLoading();
+            map.setView([pos.coords.latitude, pos.coords.longitude], 15);
+            applyGpsPosition(pos, false);
+            updateMapRegion(pos.coords.latitude, pos.coords.longitude);
+            showToast(`GPS Lock (±${Math.round(pos.coords.accuracy)}m)`, 'success');
+          },
+          () => {
+            hideLoading();
+            showToast('GPS unavailable or permission denied', 'error');
+          },
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
       inspectMineRecord(KNOWN_GOLD_MINES[0], false);
     }
   </script>
